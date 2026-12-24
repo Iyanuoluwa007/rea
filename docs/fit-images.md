@@ -147,6 +147,7 @@ children of `/images` and deduplicate the unmatched names.
 | Unexplained bytes between the devicetree and external image data                               | Coverage unknown, with a limitation                                   |
 | Zero bytes at a mkimage padding or fill position                                               | Not an entry; may stay complete                                       |
 | Bytes after the devicetree and its external image data                                         | Coverage unknown, with a limitation                                   |
+| Memory reservations declared by the devicetree                                                 | Coverage unknown, with a limitation. `inspect_devicetree` lists them. |
 
 Failures apply to the whole file and return no partial inventory.
 

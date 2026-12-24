@@ -30,12 +30,14 @@ export const fitFixture = ({
   mode = "embedded",
   align: boundary = 4,
   version = 17,
+  reservations = false,
 }: {
   images: FitFixtureImage[];
   configurations?: FixtureNode;
   mode?: "embedded" | "offset" | "position";
   align?: number;
   version?: number;
+  reservations?: boolean;
 }): Buffer => {
   const offsets: number[] = [];
   let storeBytes = 0;
@@ -44,8 +46,8 @@ export const fitFixture = ({
     offsets.push(storeBytes);
     storeBytes += image.data.length;
   }
-  const build = (base: number): Buffer =>
-    devicetreeFixture(
+  const build = (base: number): Buffer => {
+    const fdt = devicetreeFixture(
       {
         name: "",
         properties: {
@@ -85,6 +87,9 @@ export const fitFixture = ({
       },
       version,
     );
+    if (!reservations) fdt.fill(0, 40, 56);
+    return fdt;
+  };
   if (mode === "embedded") return build(0);
   const store = align(build(0).length, 4);
   const fdt = build(mode === "position" ? store : 0);

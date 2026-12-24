@@ -62,6 +62,7 @@ export interface FitStructure {
   readonly extent: number;
   readonly trailingPaddingLengths: readonly number[];
   readonly interiorGaps: readonly FitInteriorGap[];
+  readonly memoryReservations: Devicetree["reservations"];
 }
 
 interface FitLayout {
@@ -645,6 +646,7 @@ export const readFitStructure = (
     images,
     limitations: facts.limitations,
     ...extent,
+    memoryReservations: tree.reservations,
     metadata: {
       kind: "fit",
       fdt_version: tree.header.version,

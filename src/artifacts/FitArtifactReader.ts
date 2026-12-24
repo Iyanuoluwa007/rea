@@ -103,12 +103,18 @@ const fitCoverage = async (
       if (!limitations.includes(limitation)) limitations.push(limitation);
   const interiorGaps = await unexposedInteriorGaps(carrier, structure);
   limitations.push(...interiorGaps);
+  const [reservation] = structure.memoryReservations;
+  if (reservation !== undefined)
+    limitations.push(
+      `The FIT devicetree declares ${String(structure.memoryReservations.length)} memory reservation(s), the first at offset ${String(reservation.offset)} for address ${reservation.address} and size ${reservation.size}; they are not in the FIT metadata. inspect_devicetree lists them.`,
+    );
   const trailing = await unexposedTrailingBytes(carrier, structure, fileSize);
   if (trailing !== undefined) limitations.push(trailing);
   return {
     status:
       undecodable.length === 0 &&
       interiorGaps.length === 0 &&
+      reservation === undefined &&
       trailing === undefined
         ? "complete"
         : "unknown",

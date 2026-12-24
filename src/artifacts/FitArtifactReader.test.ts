@@ -1201,3 +1201,24 @@ it("reports non-zero bytes in the alignment padding between external images", as
     `${String(padBytes)} byte(s) between the FIT devicetree and its external image data, starting at offset ${String(padStart)}, were not exposed as entries.`,
   );
 });
+
+it("reports devicetree memory reservations as unknown coverage", async () => {
+  const image = { name: "kernel", data: Buffer.from("kernel") };
+  const control = await scanCanonicalArtifactInventory(
+    await writeFit("plain.itb", fitFixture({ images: [image] })),
+  );
+  const snapshot = await scanCanonicalArtifactInventory(
+    await writeFit(
+      "reserved.itb",
+      fitFixture({ images: [image], reservations: true }),
+    ),
+  );
+  expect(control.coverage.status).toBe("complete");
+  expect(snapshot.coverage.status).toBe("unknown");
+  expect(snapshot.limitations).toContain(
+    "The FIT devicetree declares 1 memory reservation(s), the first at offset 40 for address 0x80000000 and size 0x1000; they are not in the FIT metadata. inspect_devicetree lists them.",
+  );
+  const members = ({ occurrences }: typeof snapshot) =>
+    occurrences.slice(1).map((row) => [row.logical_path, row.artifact_id]);
+  expect(members(snapshot)).toEqual(members(control));
+});
