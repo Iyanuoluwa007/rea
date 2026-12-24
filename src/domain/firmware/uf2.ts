@@ -32,6 +32,12 @@ const UF2_FLAG_FILE_CONTAINER = 0x0000_1000;
 const UF2_FLAG_FAMILY_ID = 0x0000_2000;
 const UF2_FLAG_MD5 = 0x0000_4000;
 const UF2_FLAG_EXTENSION_TAGS = 0x0000_8000;
+const UF2_DEFINED_FLAGS =
+  UF2_FLAG_NOT_MAIN_FLASH |
+  UF2_FLAG_FILE_CONTAINER |
+  UF2_FLAG_FAMILY_ID |
+  UF2_FLAG_MD5 |
+  UF2_FLAG_EXTENSION_TAGS;
 const ADDRESS_SPACE = 0x1_0000_0000;
 const NAMED_GROUPS = 4;
 
@@ -230,6 +236,9 @@ class StreamingUf2Decoder implements RegionDecoder<Uf2Image> {
   #repeated = 0;
   #outOfOrder = 0;
   #outOfRange = 0;
+  #undefinedFlagBlocks = 0;
+  #undefinedFlags = 0;
+  #firstUndefinedFlagBlock: number | undefined;
 
   constructor(fileBytes: number) {
     this.#arena = new Uint8Array(
@@ -319,6 +328,12 @@ class StreamingUf2Decoder implements RegionDecoder<Uf2Image> {
       this.#invalid += 1;
       this.#firstInvalid ??= { block: index, reason: fault };
       return ok(undefined);
+    }
+    const undefinedFlags = (flags & ~UF2_DEFINED_FLAGS) >>> 0;
+    if (undefinedFlags !== 0) {
+      this.#undefinedFlagBlocks += 1;
+      this.#undefinedFlags = (this.#undefinedFlags | undefinedFlags) >>> 0;
+      this.#firstUndefinedFlagBlock ??= index;
     }
     const familyId =
       (flags & UF2_FLAG_FAMILY_ID) !== 0 ? readUint32At(block, 28, true) : null;
@@ -500,6 +515,10 @@ class StreamingUf2Decoder implements RegionDecoder<Uf2Image> {
     if (this.#firstInvalid !== undefined)
       unknown.push(
         `${String(this.#invalid)} UF2 block(s) are invalid and were excluded; the first is block ${String(this.#firstInvalid.block)} at byte offset ${String(this.#firstInvalid.block * UF2_BLOCK_BYTES)}: ${this.#firstInvalid.reason}.`,
+      );
+    if (this.#firstUndefinedFlagBlock !== undefined)
+      unknown.push(
+        `${String(this.#undefinedFlagBlocks)} UF2 block(s) set flag bits the specification does not define (${hex32(this.#undefinedFlags)}), the first in block ${String(this.#firstUndefinedFlagBlock)} at byte offset ${String(this.#firstUndefinedFlagBlock * UF2_BLOCK_BYTES)}; the blocks were read as if those bits were clear.`,
       );
     if (this.#firstSlack !== undefined)
       unknown.push(

@@ -119,3 +119,18 @@ it("reports nonzero bytes after the payload of a not-main-flash block", async ()
   );
   expect(regionOf(snapshot)).toMatchObject(REGION);
 });
+
+it("reports flag bits the specification does not define as unknown coverage", async () => {
+  const [first, second, third] = uf2Image(RP2040_FAMILY, 0x1000_0000, APP).map(
+    (block) => Buffer.from(block),
+  ) as [Buffer, Buffer, Buffer];
+  second.writeUInt32LE((UF2_FLAGS.familyId | 0x8000_0000) >>> 0, 8);
+  third.writeUInt32LE(UF2_FLAGS.familyId | 0x2, 8);
+  const snapshot = await inventory([first, second, third]);
+
+  expect(snapshot.coverage.status).toBe("unknown");
+  expect(snapshot.limitations).toContain(
+    "2 UF2 block(s) set flag bits the specification does not define (0x80000002), the first in block 1 at byte offset 512; the blocks were read as if those bits were clear.",
+  );
+  expect(regionOf(snapshot)).toMatchObject(REGION);
+});

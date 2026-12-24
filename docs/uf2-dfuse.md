@@ -164,6 +164,7 @@ second block adds no new bytes.
 | Not-main-flash blocks (`0x1`)                                 | Excluded from regions; count and bytes are reported; their numbering can still change coverage |
 | File-container blocks (`0x1000`)                              | Excluded from regions; their files are not reconstructed, so coverage is unknown               |
 | MD5 (`0x4000`) and extension-tag (`0x8000`) blocks            | Counted and reported as a limitation; neither is decoded or verified                           |
+| Flag bits the specification does not define                   | Read as if clear; coverage is unknown and a limitation names the bits and the first block      |
 | Nonzero bytes after the payload of an ordinary block (below)  | Not examined; coverage is unknown and a limitation names the byte count and the first offset   |
 
 After recognition, REA excludes and reports individual blocks with invalid

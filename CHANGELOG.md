@@ -27,6 +27,8 @@
 
 - Stop Ghidra's threads from changing the functions listed for a MIPS program between runs, by analyzing it on one thread.
 
+- Report UF2 flag bits that the specification does not define as unknown coverage, with the bits and the first block, instead of complete. [#24053](https://github.com/morluto/rea/issues/24053).
+
 - Report non-NUL bytes hidden in MQL resource slot padding as unknown inventory coverage instead of complete. [#23409](https://github.com/morluto/rea/issues/23409).
 
 - Report the first nonzero padding byte before an ESP image checksum and mark inventory coverage unknown. [#23549](https://github.com/morluto/rea/issues/23549).
