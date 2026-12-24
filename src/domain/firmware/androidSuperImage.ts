@@ -392,6 +392,30 @@ const readSelectedGeometry = async (
   return result.value;
 };
 
+const nonzeroPadding = async (
+  read: ReadRange,
+  fileSize: number,
+  geometryOffset: number,
+): Promise<string | undefined> => {
+  let count = 0;
+  let firstOffset: number | undefined;
+  for (const [start, end] of [
+    [0, Math.min(geometryOffset, PRIMARY_GEOMETRY)],
+    [geometryOffset + GEOMETRY_SIZE, geometryOffset + GEOMETRY_BLOCK],
+  ] as const) {
+    const length = Math.min(end, fileSize) - start;
+    if (length <= 0) continue;
+    for (const [index, byte] of (await read(start, length)).entries()) {
+      if (byte === 0) continue;
+      count += 1;
+      firstOffset ??= start + index;
+    }
+  }
+  return firstOffset === undefined
+    ? undefined
+    : `${String(count)} nonzero byte(s) in the reserved area and geometry padding of the Android super image, the first at offset ${String(firstOffset)}, were not interpreted.`;
+};
+
 const unexaminedTail = (
   fileSize: number,
   examinedEnd: bigint,
@@ -581,6 +605,11 @@ export const readAndroidSuperImage = async (
             BigInt(templateEnd),
             `${String(templateEnd)}-byte Android super template metadata`,
           );
+    const padding = await nonzeroPadding(read, fileSize, geometry.offset);
+    if (padding !== undefined) {
+      coverage = "unknown";
+      limitations.push(padding);
+    }
     if (deviceTail !== undefined) {
       coverage = "unknown";
       limitations.push(deviceTail);

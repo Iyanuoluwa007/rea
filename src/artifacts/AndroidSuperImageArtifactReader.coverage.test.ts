@@ -64,3 +64,31 @@ describe("Android super bytes past the declared block device", () => {
     }
   });
 });
+
+describe("Android super reserved area and geometry padding", () => {
+  it.each([
+    ["raw", 0],
+    ["raw", 4095],
+    ["raw", 4096 + 52],
+    ["raw", 8191],
+    ["template", 52],
+    ["template", 4095],
+  ] as const)(
+    "reports a nonzero byte in a %s image at offset %i as unknown coverage",
+    async (layout, offset) => {
+      const bytes = androidSuperFixture(layout);
+      const control = await inventory(bytes);
+      expect(control.coverage.status).toBe("complete");
+      expect(control.limitations).toEqual([ANDROID_SUPER_INVENTORY_SCOPE]);
+
+      bytes[offset] = 0x41;
+      const graph = await inventory(bytes);
+      expect(partitionRows(graph)).toEqual(partitionRows(control));
+      expect(graph.coverage.status).toBe("unknown");
+      expect(graph.limitations).toEqual([
+        ANDROID_SUPER_INVENTORY_SCOPE,
+        `1 nonzero byte(s) in the reserved area and geometry padding of the Android super image, the first at offset ${String(offset)}, were not interpreted.`,
+      ]);
+    },
+  );
+});
