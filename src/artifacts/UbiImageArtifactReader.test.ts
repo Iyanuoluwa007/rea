@@ -566,3 +566,92 @@ it("disposes volume stream abort listeners on close and aborts when lifecycle pr
     await reader.close();
   }
 });
+
+const tailImage = (): { readonly bytes: Buffer; readonly tail: number } => {
+  const data = Buffer.from("static payload");
+  const bytes = ubiImage([
+    ...ubiLayoutPebs([
+      { id: 0, name: "kernel", type: "static", reservedPebs: 1 },
+    ]),
+    {
+      kind: "leb",
+      volId: 0,
+      lnum: 0,
+      data,
+      sqnum: 2n,
+      volType: "static",
+      usedEbs: 1,
+    },
+  ]);
+  return { bytes, tail: bytes.indexOf(data) + data.length };
+};
+
+it.each([
+  { fill: "erased", padding: 0 },
+  { fill: "zero-padded", padding: 50 },
+])("keeps complete coverage for an $fill static tail", async ({ padding }) => {
+  const { bytes, tail } = tailImage();
+  bytes.fill(0, tail, tail + padding);
+  const snapshot = await scanCanonicalArtifactInventory(
+    await writeCarrier("tail.ubi", bytes),
+  );
+  expect(snapshot.coverage.status).toBe("complete");
+  expect(snapshot.limitations.join(" ")).not.toContain("after the volume data");
+});
+
+it.each([
+  { place: "directly after the data", padding: 0 },
+  { place: "after zero padding", padding: 50 },
+])("reports data in a static tail $place", async ({ padding }) => {
+  const { bytes, tail } = tailImage();
+  const clean = await scanCanonicalArtifactInventory(
+    await writeCarrier("clean.ubi", bytes),
+  );
+  bytes.fill(0, tail, tail + padding);
+  bytes.write("HIDDEN", tail + padding, "latin1");
+  bytes.write("END", bytes.length - 3, "latin1");
+  const snapshot = await scanCanonicalArtifactInventory(
+    await writeCarrier("hidden.ubi", bytes),
+  );
+  expect(snapshot.coverage.status).toBe("unknown");
+  expect(snapshot.limitations).toContain(
+    `9 byte(s) after the volume data in 1 logical eraseblock(s), the first at offset ${String(tail + padding)}, are neither padding nor erased flash and are not in any volume.`,
+  );
+  const volumes = ({ occurrences }: typeof snapshot) =>
+    occurrences
+      .slice(1)
+      .map(({ logical_path, artifact_id }) => ({ logical_path, artifact_id }));
+  expect(volumes(snapshot)).toEqual(volumes(clean));
+});
+
+it("reports data in the alignment padding of a dynamic volume", async () => {
+  const usable = ubiLebData(0x31);
+  const dataPad = usable.length % 1000;
+  const bytes = ubiImage([
+    ...ubiLayoutPebs([
+      {
+        id: 0,
+        name: "rootfs",
+        type: "dynamic",
+        reservedPebs: 1,
+        alignment: 1000,
+        dataPad,
+      },
+    ]),
+    { kind: "leb", volId: 0, lnum: 0, data: usable, sqnum: 2n, dataPad },
+  ]);
+  const start = bytes.length - dataPad;
+  bytes.fill(0xff, start);
+  const clean = await scanCanonicalArtifactInventory(
+    await writeCarrier("aligned.ubi", bytes),
+  );
+  expect(clean.coverage.status).toBe("complete");
+  bytes[start + 3] = 0x41;
+  const snapshot = await scanCanonicalArtifactInventory(
+    await writeCarrier("aligned-hidden.ubi", bytes),
+  );
+  expect(snapshot.coverage.status).toBe("unknown");
+  expect(snapshot.limitations.join(" ")).toContain(
+    `1 byte(s) after the volume data in 1 logical eraseblock(s), the first at offset ${String(start + 3)},`,
+  );
+});

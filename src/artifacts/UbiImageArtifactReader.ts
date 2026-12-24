@@ -32,6 +32,7 @@ import {
 import { readFileHandleChunks } from "../filesystem/readFileHandleChunks.js";
 import type { StableRegularFileDescriptor } from "../filesystem/RegularFile.js";
 import {
+  findUbiVolumeTailData,
   parseUbiImage,
   ubiVolumeExtractRefusalLimitation,
   UBI_PEB_COUNT_LIMIT,
@@ -39,6 +40,7 @@ import {
   type UbiImageParseError,
   type UbiLebRange,
   type UbiVolume,
+  type UbiVolumeTailData,
 } from "../domain/firmware/ubiImage.js";
 
 const FORMAT = "ubi-image";
@@ -60,6 +62,7 @@ export class UbiImageArtifactReader implements ArtifactReader {
     (signal) => this.#assertOpen(signal),
   );
   #image: UbiImage | undefined;
+  #tailData: UbiVolumeTailData | undefined;
 
   constructor(path: string, admitted?: StableRegularFileDescriptor) {
     this.#source = new ArtifactFileSource(path, LABEL, admitted);
@@ -92,10 +95,18 @@ export class UbiImageArtifactReader implements ArtifactReader {
     options?.onCoverage?.({
       status:
         this.#image?.volumeTable.copiesAgree === false ||
-        (this.#image?.corruptPebCount ?? 0) > 0
+        (this.#image?.corruptPebCount ?? 0) > 0 ||
+        this.#tailData !== undefined
           ? "unknown"
           : "complete",
-      limitations: [...(this.#image?.limitations ?? [])],
+      limitations: [
+        ...(this.#image?.limitations ?? []),
+        ...(this.#tailData === undefined
+          ? []
+          : [
+              `${String(this.#tailData.byteCount)} byte(s) after the volume data in ${String(this.#tailData.lebCount)} logical eraseblock(s), the first at offset ${String(this.#tailData.firstOffset)}, are neither padding nor erased flash and are not in any volume.`,
+            ]),
+      ],
     });
     let index = 0;
     for (const entry of this.#entries.values()) {
@@ -159,6 +170,7 @@ export class UbiImageArtifactReader implements ArtifactReader {
     await this.#source.close();
     this.#entries.clear();
     this.#image = undefined;
+    this.#tailData = undefined;
   }
 
   provenance(): readonly [] {
@@ -174,21 +186,23 @@ export class UbiImageArtifactReader implements ArtifactReader {
   async #prepare(signal?: AbortSignal): Promise<void> {
     const { handle, initial } = await this.#source.read(signal);
     const size = initial.size;
-    const parsed = await parseUbiImage(
-      size,
-      createExactArtifactRead(FORMAT, handle, size, signal),
-      {
-        checkpoint: async (yieldControl) => {
-          if (yieldControl) await setImmediate();
-          this.#assertOpen(signal);
-        },
-      },
-    );
+    const read = createExactArtifactRead(FORMAT, handle, size, signal);
+    const checkpoint = async (yieldControl: boolean): Promise<void> => {
+      if (yieldControl) await setImmediate();
+      this.#assertOpen(signal);
+    };
+    const parsed = await parseUbiImage(size, read, { checkpoint });
     if (!parsed.ok) throw parseFailure(parsed.error);
+    const tailData = await findUbiVolumeTailData(
+      parsed.value,
+      read,
+      checkpoint,
+    );
     await this.#source.read(signal);
     this.#assertOpen(signal);
     const image = parsed.value;
     this.#image = image;
+    this.#tailData = tailData;
     this.#entries.clear();
     for (const volume of image.volumes) {
       const entry = entryFor(volume);

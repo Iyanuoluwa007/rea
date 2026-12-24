@@ -1624,6 +1624,49 @@ const firstNonErasedByte = (bytes: Uint8Array): number => {
   return -1;
 };
 
+export interface UbiVolumeTailData {
+  readonly byteCount: number;
+  readonly lebCount: number;
+  readonly firstOffset: number;
+}
+
+export const findUbiVolumeTailData = async (
+  image: UbiImage,
+  read: UbiImageRead,
+  checkpoint?: ParseUbiImageOptions["checkpoint"],
+): Promise<UbiVolumeTailData | undefined> => {
+  const { pebSize } = image.geometry;
+  let byteCount = 0;
+  let lebCount = 0;
+  let firstOffset: number | undefined;
+  let chunks = 0;
+  for (const { peb, offset, length } of image.volumes.flatMap(
+    (volume) => volume.ranges,
+  )) {
+    const end = (peb + 1) * pebSize;
+    let zeroPadding = true;
+    let found = 0;
+    for (let at = offset + length; at < end; at += SCAN_CHUNK_BYTES) {
+      await checkpoint?.(chunks % 16 === 0);
+      chunks += 1;
+      const bytes = await read(at, Math.min(SCAN_CHUNK_BYTES, end - at));
+      for (const [index, byte] of bytes.entries()) {
+        if (zeroPadding && byte === 0) continue;
+        zeroPadding = false;
+        if (byte === 0xff) continue;
+        found += 1;
+        if (firstOffset === undefined || at + index < firstOffset)
+          firstOffset = at + index;
+      }
+    }
+    byteCount += found;
+    if (found > 0) lebCount += 1;
+  }
+  return firstOffset === undefined
+    ? undefined
+    : { byteCount, lebCount, firstOffset };
+};
+
 const appendErasedRange = (
   ranges: UbiErasedRange[],
   start: number,

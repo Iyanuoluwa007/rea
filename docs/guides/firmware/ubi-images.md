@@ -168,6 +168,16 @@ volumes). LEBs of volumes without
 a volume table record, and LEB numbers outside their volume, are counted in
 `ignored_leb_count`. A full extract fails when any volume is refused.
 
+### Bytes after the volume data
+
+A static LEB records its data size, and a volume with an alignment leaves
+`data_pad` bytes unused at the end of each LEB. Linux fills the rest of the
+last flash page with zeros, and the pages after it stay erased (`0xFF`). REA
+accepts zeros followed by `0xFF` there. Any other byte is in no volume, so
+coverage is unknown and a limitation gives the byte count and the first
+offset. The volume is still extracted. LEBs of refused volumes are not
+checked.
+
 For example, if `volumes/rootfs` is missing LEB 1 between LEBs 0 and 2,
 a full extraction reports `details.reason: "unavailable"`. To recover an
 intact `volumes/config`, run `rea inspect-artifact ./nand.ubi --detail complete --json`.
