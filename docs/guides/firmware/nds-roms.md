@@ -96,6 +96,11 @@ ARM9i or ARM7i binary. For cartridge images,
 bytes beyond both the declared capacity and the last declared range also
 make coverage `unknown`. The reader names each problem in a limitation.
 
+- A cartridge cannot read back the bytes from `0x1000` to `0x3FFF`, and ROM
+  images store zeros there. For `nds` headers with a `header_size` of at least
+  `0x4000`, REA counts nonzero bytes in that area, up to the first declared
+  range, and gives the first offset. No header CRC covers them. Bytes before
+  `0x1000` are not checked, because later titles store a signature there.
 - A logo or header CRC mismatch is named. A header CRC mismatch means the
   fields that locate every region may be corrupt.
 - A header text field (`title`, `game_code` or `maker_code`) with unprintable

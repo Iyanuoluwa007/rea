@@ -55,6 +55,8 @@
 
 - List every bundle, `preinstall` and `postinstall` script a macOS package's `PackageInfo` declares, including bundles described inside `<bundle-version>` or another bundle, and scripts that belong to one bundle. [#23659](https://github.com/morluto/rea/pull/23659). Thanks @Plastic-time.
 
+- Report nonzero bytes in the area of a Nintendo DS ROM that cartridges cannot read back as unknown inventory coverage instead of complete. [#24067](https://github.com/morluto/rea/issues/24067).
+
 - Report ISO 9660 bytes after the declared volume space, and a declared volume larger than the image, as unknown coverage instead of complete. [#23411](https://github.com/morluto/rea/issues/23411).
 
 - List the files in Godot 4.6 and later patch packs that store deltas instead of refusing the whole pack, and say which members are deltas. [#23666](https://github.com/morluto/rea/pull/23666). Thanks @Plastic-time.

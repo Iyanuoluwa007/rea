@@ -7,6 +7,8 @@ import {
   NDS_MAX_FNT_BYTES,
   NDS_MAX_OVERLAY_TABLE_BYTES,
   NDS_PATH_BYTES_LIMIT,
+  ndsUnreadableAreaLimitation,
+  ndsUnreadableArea,
   ndsTableReadRange,
   parseNdsHeader,
   parseNdsLayout,
@@ -60,6 +62,16 @@ export class NdsRomArtifactReader extends PositionalArtifactReader<NdsMetadata> 
         return read(range.offset, range.length);
       };
       const { metadata } = header;
+      const unreadable = ndsUnreadableArea(metadata, fileSize);
+      const unreadableLimitation =
+        unreadable === undefined
+          ? undefined
+          : ndsUnreadableAreaLimitation(
+              await read(unreadable.offset, unreadable.length),
+              unreadable.offset,
+            );
+      if (unreadableLimitation !== undefined)
+        tableLimitations.push(unreadableLimitation);
       const tables = {
         fat: await table("FAT", metadata.fat, NDS_MAX_FAT_BYTES),
         fnt: await table("FNT", metadata.fnt, NDS_MAX_FNT_BYTES),

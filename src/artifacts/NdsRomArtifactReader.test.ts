@@ -405,3 +405,39 @@ describe("Nintendo DS ROM reader", () => {
     ).toBeUndefined();
   });
 });
+
+it.each([0x1000, 0x3fff])(
+  "reports a nonzero unreadable-area byte at offset %i as unknown coverage",
+  async (at) => {
+    const rom = ndsRomFixture();
+    const control = await scanCanonicalArtifactInventory(
+      await createTestTempFile("rea-nds-unreadable-", "clean.nds", rom),
+    );
+    expect(control.coverage.status).toBe("complete");
+    rom[at] = 0x41;
+    const snapshot = await scanCanonicalArtifactInventory(
+      await createTestTempFile("rea-nds-unreadable-", "hidden.nds", rom),
+    );
+    expect(snapshot.coverage.status).toBe("unknown");
+    expect(snapshot.limitations).toContain(
+      `1 nonzero byte(s) in the DS ROM area that a cartridge cannot read back, the first at offset ${String(at)}, were not exposed as entries.`,
+    );
+    const paths = ({ occurrences }: typeof snapshot) =>
+      occurrences.slice(1).map((row) => [row.logical_path, row.artifact_id]);
+    expect(paths(snapshot)).toEqual(paths(control));
+  },
+);
+
+it("does not count an ARM9 binary stored inside the header area", async () => {
+  const rom = ndsRomFixture();
+  rom.fill(0x41, 0x1000, 0x1100);
+  rom.writeUInt32LE(0x1000, 0x20);
+  const snapshot = await scanCanonicalArtifactInventory(
+    await createTestTempFile(
+      "rea-nds-unreadable-",
+      "early.nds",
+      resealNdsHeader(rom),
+    ),
+  );
+  expect(snapshot.coverage.status).toBe("complete");
+});

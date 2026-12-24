@@ -13,6 +13,8 @@ export const NDS_FORMAT = "nds";
 
 export const NDS_HEADER_BYTES = 0x200;
 const HEADER_CRC_OFFSET = 0x15e;
+const UNREADABLE_AREA_OFFSET = 0x1000;
+const UNREADABLE_AREA_END = 0x4000;
 const LOGO_OFFSET = 0xc0;
 const LOGO_CRC_OFFSET = 0x15c;
 export const NDS_RECOGNITION_BYTES = HEADER_CRC_OFFSET + 2;
@@ -352,6 +354,48 @@ export interface NdsLayout {
 
 const isSafeName = (name: string): boolean =>
   /^[\x20-\x7e]+$/u.test(name) && isPortablePathSegment(name);
+
+export const ndsUnreadableArea = (
+  metadata: Pick<
+    NdsMetadata,
+    | "unit"
+    | "header_size"
+    | "arm9"
+    | "arm7"
+    | "fnt"
+    | "fat"
+    | "arm9_overlay_table"
+    | "arm7_overlay_table"
+    | "banner_offset"
+  >,
+  fileSize: number,
+): { readonly offset: number; readonly length: number } | undefined => {
+  if (metadata.unit !== "nds" || metadata.header_size < UNREADABLE_AREA_END)
+    return undefined;
+  const declaredStarts = [
+    metadata.arm9.rom_offset,
+    metadata.arm7.rom_offset,
+    metadata.fnt.offset,
+    metadata.fat.offset,
+    metadata.arm9_overlay_table.offset,
+    metadata.arm7_overlay_table.offset,
+    metadata.banner_offset,
+  ].filter((start) => start > 0);
+  const end = Math.min(UNREADABLE_AREA_END, fileSize, ...declaredStarts);
+  return end <= UNREADABLE_AREA_OFFSET
+    ? undefined
+    : { offset: UNREADABLE_AREA_OFFSET, length: end - UNREADABLE_AREA_OFFSET };
+};
+
+export const ndsUnreadableAreaLimitation = (
+  bytes: Uint8Array,
+  offset: number,
+): string | undefined => {
+  const first = bytes.findIndex((byte) => byte !== 0);
+  if (first === -1) return undefined;
+  const count = bytes.reduce((total, byte) => total + (byte === 0 ? 0 : 1), 0);
+  return `${String(count)} nonzero byte(s) in the DS ROM area that a cartridge cannot read back, the first at offset ${String(offset + first)}, were not exposed as entries.`;
+};
 
 export const NDS_LIMITATION_EXAMPLES = 8;
 
