@@ -46,6 +46,7 @@ interface SwitchModuleHeader<Segment> {
 export interface NsoHeader extends SwitchModuleHeader<NsoSegment> {
   readonly format: "nso";
   readonly unknownFlags: number;
+  readonly reservedOffsets: readonly number[];
   readonly moduleName: SwitchExtent;
 }
 
@@ -137,6 +138,18 @@ const extent = (reader: BinaryReader, at: number): SwitchExtent => ({
   size: reader.u32(at + 4),
 });
 
+const NSO_RESERVED_RANGES = [
+  [0x08, 0x0c],
+  [0x6c, 0x88],
+] as const;
+
+const nsoReservedOffsets = (bytes: Buffer): number[] =>
+  NSO_RESERVED_RANGES.flatMap(([start, end]) =>
+    [...bytes.subarray(start, end)].flatMap((byte, index) =>
+      byte === 0 ? [] : [start + index],
+    ),
+  );
+
 export const parseNsoHeader = (
   bytes: Buffer,
   fileSize: number,
@@ -177,6 +190,7 @@ export const parseNsoHeader = (
     version: reader.u32(0x04),
     flags,
     unknownFlags: (flags & ~NSO_KNOWN_FLAGS) >>> 0,
+    reservedOffsets: nsoReservedOffsets(bytes),
     moduleName: { offset: reader.u32(0x1c), size: reader.u32(0x2c) },
     moduleId: bytes.toString("hex", 0x40, 0x60),
     bssSize: reader.u32(0x3c),

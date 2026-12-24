@@ -765,3 +765,21 @@ it("surfaces the original error when a pending compressed segment read rejects",
     await descriptor.handle.close();
   }
 });
+
+it.each([0x08, 0x0b, 0x6c, 0x87])(
+  "reports a nonzero reserved NSO header byte at offset %i as unknown coverage",
+  async (at) => {
+    const bytes = buildNso();
+    const control = await scanCanonicalArtifactInventory(await fixture(bytes));
+    expect(control.coverage.status).toBe("complete");
+    bytes[at] = 0x41;
+    const snapshot = await scanCanonicalArtifactInventory(await fixture(bytes));
+    expect(snapshot.coverage.status).toBe("unknown");
+    expect(snapshot.limitations).toContain(
+      `1 nonzero byte(s) in the reserved NSO header fields, the first at offset ${String(at)}, were not interpreted or exposed as entries.`,
+    );
+    const members = ({ occurrences }: typeof snapshot) =>
+      occurrences.slice(1).map((row) => [row.logical_path, row.artifact_id]);
+    expect(members(snapshot)).toEqual(members(control));
+  },
+);

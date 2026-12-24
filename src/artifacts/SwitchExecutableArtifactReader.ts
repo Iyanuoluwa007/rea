@@ -330,6 +330,11 @@ export class SwitchExecutableArtifactReader extends PositionalArtifactReader<
       limitations.push(
         `${String(fileSize - imageEnd)} byte(s) starting at offset ${String(imageEnd)} after the NSO stored segments were not explained or exposed as entries.`,
       );
+    const [firstReserved] = header.reservedOffsets;
+    if (firstReserved !== undefined)
+      limitations.push(
+        `${String(header.reservedOffsets.length)} nonzero byte(s) in the reserved NSO header fields, the first at offset ${String(firstReserved)}, were not interpreted or exposed as entries.`,
+      );
     if (header.unknownFlags !== 0)
       limitations.push(
         `NSO flags set unknown bits 0x${header.unknownFlags.toString(16)}; they are reported but not interpreted.`,

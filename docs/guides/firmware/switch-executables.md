@@ -92,6 +92,10 @@ header, the module name and the stored segments leave coverage `unknown` too;
 the limitation gives their count, the number of ranges and the first file
 offset.
 
+The header bytes at `0x08` to `0x0B` and `0x6C` to `0x87` are reserved, and
+`elf2nso` writes zeros there. Nonzero bytes leave coverage `unknown`, and the
+limitation gives their count and first file offset.
+
 ## Truncated and malformed files
 
 A missing magic refuses the file as malformed. A file with the magic, or one
