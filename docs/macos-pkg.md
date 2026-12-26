@@ -208,7 +208,9 @@ document, 4 MiB total across the package, 4,096 retained metadata records, and
 entry is one record. Every `Distribution` and `PackageInfo` read
 (including repeated or aliased stored heap ranges) is charged against the
 shared `artifact_limits.expanded_bytes` budget alongside zlib XAR members and
-`Scripts`/`Payload` expansion. Setting `artifact_limits.expanded_bytes` raises
+`Scripts`/`Payload` expansion. When several XAR members share stored bytes, as
+`xar --coalesce-heap` writes them, each repeated read of those bytes counts
+toward the same budget. Setting `artifact_limits.expanded_bytes` raises
 both the per-archive cpio byte allowance and the per-document and package-wide
 installer metadata byte allowances to that budget, and scales the package-wide
 cpio member allowance (1 member per 16 KiB, minimum 4,096), expanded cpio path

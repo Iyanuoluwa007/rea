@@ -133,6 +133,32 @@ const xarExpansionCharge = (entry: StoredEntry): number =>
     ? (entry.declaredSize ?? 0)
     : 0;
 
+const repeatedHeapBytes = (
+  entries: Iterable<StoredEntry>,
+): ReadonlyMap<string, number> => {
+  const ranges = [...entries].flatMap(({ adapterKey, origin }) =>
+    origin.kind === "xar" && origin.archivedLength > 0
+      ? [
+          {
+            adapterKey,
+            start: origin.heapOffset,
+            length: origin.archivedLength,
+          },
+        ]
+      : [],
+  );
+  const repeated = new Map<string, number>();
+  let reach = 0;
+  for (const { adapterKey, start, length } of ranges.sort(
+    (left, right) => left.start - right.start,
+  )) {
+    const end = start + length;
+    if (start < reach) repeated.set(adapterKey, Math.min(end, reach) - start);
+    reach = Math.max(reach, end);
+  }
+  return repeated;
+};
+
 const emptyMetadata = (): MacosPkgMetadata => ({
   kind: "macos-pkg",
   xar: {
@@ -673,11 +699,17 @@ export class MacosPkgArtifactReader implements ArtifactReader {
       }
     }
     let chargedXarBytes = 0;
+    const repeated = repeatedHeapBytes(this.#entries.values());
     for (const entry of this.#entries.values()) {
-      const charge = xarExpansionCharge(entry);
+      const repeatedBytes = repeated.get(entry.adapterKey) ?? 0;
+      const charge = xarExpansionCharge(entry) + repeatedBytes;
       const remaining = this.#expansionBudgetBytes - chargedXarBytes;
       if (charge > remaining) {
-        const message = `${entry.path} declares ${String(charge)} expanded bytes, exceeding the ${String(remaining)} bytes remaining in the ${String(this.#expansionBudgetBytes)}-byte artifact_limits.expanded_bytes allowance.`;
+        const work =
+          repeatedBytes === 0
+            ? `declares ${String(charge)} expanded bytes`
+            : `needs ${String(charge)} expanded or repeatedly read bytes`;
+        const message = `${entry.path} ${work}, exceeding the ${String(remaining)} bytes remaining in the ${String(this.#expansionBudgetBytes)}-byte artifact_limits.expanded_bytes allowance.`;
         this.#refusedContent.set(entry.adapterKey, message);
         metadata.refusals.push({ code: "oversize", message, path: entry.path });
         continue;

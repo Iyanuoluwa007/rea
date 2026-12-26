@@ -87,6 +87,26 @@ import {
   parseCpioOdcPrefix,
 } from "./macosPkg/CpioOdc.js";
 
+const sharedHeapXar = (files: string, heap: Buffer): Buffer => {
+  const toc = Buffer.from(
+    `<?xml version="1.0" encoding="UTF-8"?><xar><toc><checksum style="sha1"><offset>0</offset><size>20</size></checksum>${files}</toc></xar>`,
+  );
+  const compressed = deflateSync(toc);
+  const header = Buffer.alloc(28);
+  header.write("xar!", 0, "latin1");
+  header.writeUInt16BE(28, 4);
+  header.writeUInt16BE(1, 6);
+  header.writeBigUInt64BE(BigInt(compressed.length), 8);
+  header.writeBigUInt64BE(BigInt(toc.length), 16);
+  header.writeUInt32BE(1, 24);
+  return Buffer.concat([
+    header,
+    compressed,
+    createHash("sha1").update(compressed).digest(),
+    heap,
+  ]);
+};
+
 const unknownCoverage = (limitations?: unknown) => [
   expect.objectContaining({
     status: "unknown",
@@ -1445,6 +1465,46 @@ it("admits zlib XAR members in TOC order within one expansion allowance", async 
     ]),
   );
 });
+
+it.each([
+  ["stored", "application/octet-stream", Buffer.alloc(100_000, 0x61), 100_000],
+  [
+    "empty zlib",
+    "application/x-gzip",
+    Buffer.concat([
+      Buffer.from([0x78, 0x9c]),
+      Buffer.alloc(100_000, Buffer.from([0, 0, 0, 0xff, 0xff])),
+      Buffer.from([1, 0, 0, 0xff, 0xff, 0, 0, 0, 1]),
+    ]),
+    0,
+  ],
+])(
+  "charges every repeated read of shared %s heap bytes",
+  async (_name, encoding, archived, size) => {
+    const files = Array.from(
+      { length: 5 },
+      (_, index) =>
+        `<file id="${String(index + 1)}"><name>f${String(index)}</name><type>file</type><data><offset>20</offset><length>${String(archived.length)}</length><size>${String(size)}</size><encoding style="${encoding}"/></data></file>`,
+    );
+    const { reader, entries } = await entriesOf(
+      sharedHeapXar(files.join(""), archived),
+      "shared.pkg",
+      2 * archived.length,
+    );
+    const readable = await Promise.all(
+      entries.map(async (entry) => {
+        try {
+          return (await buffer(await reader.open(entry))).length === size;
+        } catch (cause) {
+          expect(cause).toBeInstanceOf(ArtifactEntryContentUnavailable);
+          return false;
+        }
+      }),
+    );
+    expect(readable).toEqual([true, true, true, false, false]);
+    expect(reader.formatMetadata()?.refusals).toHaveLength(2);
+  },
+);
 
 it("charges decoded payload bytes against the shared expansion budget", async () => {
   const decoded = 256 * 1024;
