@@ -863,6 +863,10 @@ objects ("The Ren'Py archive index memory allowance") and 4,194,304 pickle steps
 ("The Ren'Py archive index step allowance"). This release has no runtime override for
 them. See [Ren'Py archives](../guides/artifacts/renpy-archives.md).
 
+PHP archive parsing enforces one representation allowance: a manifest of at most
+16 MiB ("The PHAR manifest byte allowance"). This release has no runtime override
+for it. See [PHP archives](../guides/artifacts/php-archives.md).
+
 Linux romfs parsing enforces five representation allowances: 64 nested
 directory levels ("The romfs directory depth allowance"), 65,536 visited
 headers ("The romfs entry count allowance"), 1,024 bytes per volume or entry

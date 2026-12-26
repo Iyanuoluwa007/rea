@@ -55,6 +55,7 @@ import { hasAndroidVbmetaMagic } from "./firmware/androidVbmeta.js";
 import { hasAndroidSuperGeometry } from "./firmware/androidSuperImage.js";
 import { recognizeAndroidSparseImage } from "./firmware/androidSparseImage.js";
 import { recognizeUbiImage } from "./firmware/ubiImage.js";
+import { recognizePhar } from "./pharLayout.js";
 import { hasRenpyArchiveHeader } from "./renpyArchive.js";
 import { hasAnvilRegionHeader } from "./anvilRegion.js";
 import { hasExt4Superblock } from "./firmware/ext4Image.js";
@@ -316,6 +317,14 @@ export const ARTIFACT_FORMAT_RECOGNIZERS = [
     hasMqlProgramMagic(prefix, fileSize)
       ? { state: "recognized", format: "mql-program" }
       : undefined,
+  ({ prefix, suffix }) => {
+    const claim = recognizePhar(prefix, suffix);
+    if (claim === undefined) return undefined;
+    return {
+      state: claim === "phar" ? "recognized" : "needs-input",
+      format: "phar",
+    };
+  },
   ({ prefix, fileSize }) =>
     hasRenpyArchiveHeader(prefix, fileSize)
       ? { state: "recognized", format: "renpy-archive" }

@@ -1249,7 +1249,7 @@ const detectArtifactFormat = async (
       throw new BinaryTargetError(path, recognition.reason, {
         constraint: "file_format_rejected",
       });
-    if (recognition.format === "dfuse")
+    if (recognition.format === "dfuse" || recognition.format === "phar")
       suffix =
         initial.size < DFUSE_SUFFIX_BYTES
           ? new Uint8Array(0)

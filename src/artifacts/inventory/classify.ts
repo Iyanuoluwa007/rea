@@ -88,6 +88,7 @@ import {
   DFUSE_SUFFIX_BYTES,
   hasDfuSePrefix,
 } from "../../domain/firmware/dfuse.js";
+import { recognizePhar } from "../../domain/pharLayout.js";
 import {
   dosMzFixedHeaderTruncation,
   observeMzWindowsHeader,
@@ -429,7 +430,8 @@ const readRootSignatures = async (
   const suffix =
     evidence.suffix === undefined &&
     archiveBytes >= DFUSE_SUFFIX_BYTES &&
-    hasDfuSePrefix(evidence.prefix)
+    (hasDfuSePrefix(evidence.prefix) ||
+      recognizePhar(evidence.prefix, undefined) === "needs-suffix")
       ? await read(archiveBytes - DFUSE_SUFFIX_BYTES, DFUSE_SUFFIX_BYTES)
       : evidence.suffix;
   const iso9660Descriptor =

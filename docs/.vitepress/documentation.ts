@@ -525,6 +525,7 @@ export const documentationSections = [
         "/java-card-cap",
         "guides/artifacts/",
       ),
+      guideAtRoute("PHP archives", "/php-archives", "guides/artifacts/"),
       guideAtRoute("Ren'Py archives", "/renpy-archives", "guides/artifacts/"),
       guideAtRoute("UnityFS AssetBundle archives", "/unityfs"),
       guideAtRoute("iNES containers", "/ines-containers"),

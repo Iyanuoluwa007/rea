@@ -57,6 +57,7 @@ import { MegaDriveRomArtifactReader } from "./MegaDriveRomArtifactReader.js";
 import { N64RomArtifactReader } from "./N64RomArtifactReader.js";
 import { PsxExeArtifactReader } from "./PsxExeArtifactReader.js";
 import { LuaBytecodeArtifactReader } from "./LuaBytecodeArtifactReader.js";
+import { PharArtifactReader } from "./PharArtifactReader.js";
 import { RenpyArchiveArtifactReader } from "./RenpyArchiveArtifactReader.js";
 import { AnvilRegionArtifactReader } from "./AnvilRegionArtifactReader.js";
 import { NdsRomArtifactReader } from "./NdsRomArtifactReader.js";
@@ -545,6 +546,17 @@ const NON_ZIP_FORMATS = {
       "Nintendo DS ROM inventory reports cartridge header facts and lists the ARM9 and ARM7 binaries, the declared icon/title banner, overlay files and NitroROM filesystem files as stored byte ranges. Secure-area encryption, compression and NitroARC archives inside files are not decoded.",
     createReader: (path, options) =>
       new NdsRomArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.expanded_bytes,
+      ),
+  }),
+  phar: container("phar", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    readerLimitation:
+      "PHAR inventory reads the manifest of one PHP archive and serves stored and DEFLATE members. bzip2 members are listed without bytes. Hash signatures are checked; OpenSSL signatures are located but not verified. PHP code is not run and serialized metadata is not decoded.",
+    createReader: (path, options) =>
+      new PharArtifactReader(
         path,
         sourceOf(options),
         options.readerLimits?.expanded_bytes,
