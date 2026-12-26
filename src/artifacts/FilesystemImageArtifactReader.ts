@@ -76,7 +76,7 @@ type FilesystemEntry = ArtifactEntry & {
   readonly formatMetadata: ArtifactFormatMetadata;
 };
 
-type FilesystemImageFormat = "ext4" | "erofs";
+type FilesystemImageFormat = "ext4" | "erofs" | "fat";
 
 interface FilesystemImageDescription {
   readonly format: FilesystemImageFormat;

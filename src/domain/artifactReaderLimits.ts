@@ -504,6 +504,9 @@ export const artifactReaderLimitsInputSchema = z.strictObject({
   erofs: filesystemImageLimitsInput
     .exactOptional()
     .describe("EROFS image admission; same fields and defaults as ext4."),
+  fat: filesystemImageLimitsInput
+    .exactOptional()
+    .describe("FAT image admission; same fields and defaults as ext4."),
   android_dtbo: z
     .strictObject({
       entry_count:
@@ -672,6 +675,7 @@ const readerLimitGroups = {
   iso9660: iso9660ReaderLimitsSchema,
   ext4: filesystemImageReaderLimitsSchema,
   erofs: filesystemImageReaderLimitsSchema,
+  fat: filesystemImageReaderLimitsSchema,
   android_dtbo: androidDtboReaderLimitsSchema,
   deno: denoReaderLimitsSchema,
   wxapkg: wxapkgReaderLimitsSchema,
@@ -764,6 +768,7 @@ export const resolveArtifactReaderLimits = (
   iso9660: { ...DEFAULT_ISO9660_READER_LIMITS, ...selected?.iso9660 },
   ext4: { ...DEFAULT_FILESYSTEM_IMAGE_READER_LIMITS, ...selected?.ext4 },
   erofs: { ...DEFAULT_FILESYSTEM_IMAGE_READER_LIMITS, ...selected?.erofs },
+  fat: { ...DEFAULT_FILESYSTEM_IMAGE_READER_LIMITS, ...selected?.fat },
   android_dtbo: {
     ...DEFAULT_ANDROID_DTBO_READER_LIMITS,
     ...selected?.android_dtbo,

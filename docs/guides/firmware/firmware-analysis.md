@@ -709,13 +709,15 @@ DONT_CARE chunks written as zeros; stored checksums are not verified. The
 expanded child is classified again, so a sparse-wrapped boot image continues
 to the Android boot image reader. See [Android sparse images](android-sparse-image.md).
 
-## Inspect ext4 and EROFS images
+## Inspect ext4, EROFS and FAT images
 
 `inspect-artifact` / `extract-artifact` list and extract the files in ext2,
 ext3 and ext4 images such as `system.img` and `vendor.img`, with owners,
 permissions and symbolic link targets. EROFS images are read the same way,
 including files compressed with LZ4, DEFLATE or Zstandard. Nothing is mounted. See
-[ext4 images](ext4-images.md) and [EROFS images](erofs-images.md).
+[ext4 images](ext4-images.md) and [EROFS images](erofs-images.md). FAT12, FAT16
+and FAT32 images, such as EFI system partitions and floppy images, are listed
+and extracted too. See [FAT images](fat-images.md).
 
 ## Inspect UBI images
 

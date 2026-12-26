@@ -147,6 +147,10 @@ import {
   luaBytecodeEntryMetadataSchema,
   luaBytecodeMetadataSchema,
 } from "./luaBytecode.js";
+import {
+  fatEntryMetadataSchema,
+  fatMetadataSchema,
+} from "./formatMetadata/fatMetadata.js";
 import { javaCardCapMetadataSchema } from "./formatMetadata/javaCardCapMetadata.js";
 import {
   renpyArchiveEntryMetadataSchema,
@@ -215,6 +219,8 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   ext4EntryMetadataSchema,
   erofsMetadataSchema,
   erofsEntryMetadataSchema,
+  fatMetadataSchema,
+  fatEntryMetadataSchema,
   espImageMetadataSchema,
   espImageSegmentMetadataSchema,
   espImageSignatureBlockMetadataSchema,
@@ -447,6 +453,8 @@ const declarationsByKind: {
   erofs:
     "Its superblock facts and counts come from the filesystem image's own bytes, which content comparison covers.",
   "erofs-entry": declaredFields("mode", "uid", "gid"),
+  fat: "Its boot sector facts and counts come from the filesystem image's own bytes, which content comparison covers.",
+  "fat-entry": declaredFields("attributes"),
   "romfs-entry": {
     declaration: (metadata) =>
       metadata.entry_type === "hardlink"

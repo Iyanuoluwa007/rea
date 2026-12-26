@@ -57,6 +57,7 @@ import { recognizeAndroidSparseImage } from "./firmware/androidSparseImage.js";
 import { recognizeUbiImage } from "./firmware/ubiImage.js";
 import { hasRenpyArchiveHeader } from "./renpyArchive.js";
 import { hasAnvilRegionHeader } from "./anvilRegion.js";
+import { hasFatBootSector } from "./firmware/fatImage.js";
 import { hasExt4Superblock } from "./firmware/ext4Image.js";
 import { hasErofsSuperblock } from "./firmware/erofsImage.js";
 import { hasRomfsMagic } from "./firmware/romfs.js";
@@ -572,6 +573,10 @@ export const ARTIFACT_FORMAT_RECOGNIZERS = [
   ({ prefix, fileSize }) =>
     hasErofsSuperblock(prefix) && !claimsExecutableHeader(prefix, fileSize)
       ? { state: "recognized", format: "erofs" }
+      : undefined,
+  ({ prefix, fileSize }) =>
+    hasFatBootSector(prefix) && !claimsExecutableHeader(prefix, fileSize)
+      ? { state: "recognized", format: "fat" }
       : undefined,
   when("game-boy-rom", hasGameBoyRomSignature),
   whenClaimed("gba-rom", gbaRomRecognition),

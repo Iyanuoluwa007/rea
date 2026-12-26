@@ -85,6 +85,7 @@ import { SystemdJournalArtifactReader } from "./SystemdJournalArtifactReader.js"
 import { AndroidSparseImageArtifactReader } from "./AndroidSparseImageArtifactReader.js";
 import { UbiImageArtifactReader } from "./UbiImageArtifactReader.js";
 import { Ext4ArtifactReader } from "./Ext4ArtifactReader.js";
+import { FatArtifactReader } from "./FatArtifactReader.js";
 import { ErofsArtifactReader } from "./ErofsArtifactReader.js";
 import { RomfsArtifactReader } from "./RomfsArtifactReader.js";
 import { UImageArtifactReader } from "./UImageArtifactReader.js";
@@ -733,6 +734,18 @@ const NON_ZIP_FORMATS = {
         path,
         sourceOf(options),
         options.readerLimits?.erofs,
+        options.readerLimits?.expanded_bytes,
+      ),
+  }),
+  fat: container("fat", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    readerLimitation:
+      "FAT inventory lists the files and directories that the directory tree reaches. Deleted files, unused clusters and the backup allocation table are not examined, and nothing is mounted or executed.",
+    createReader: (path, options) =>
+      new FatArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.fat,
         options.readerLimits?.expanded_bytes,
       ),
   }),

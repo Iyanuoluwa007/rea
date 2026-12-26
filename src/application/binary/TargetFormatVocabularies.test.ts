@@ -144,6 +144,7 @@ const TARGETS: TargetFixtures = {
   romfs: { ...archive, format: "romfs" },
   ext4: { ...archive, format: "ext4" },
   erofs: { ...archive, format: "erofs" },
+  fat: { ...archive, format: "fat" },
   uf2: { ...archive, format: "uf2" },
   dfuse: { ...archive, format: "dfuse" },
   "amiga-hunk": { ...archive, format: "amiga-hunk" },

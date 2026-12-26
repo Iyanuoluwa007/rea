@@ -34,6 +34,7 @@ import { artifactInspectionResultSchema } from "../../src/domain/artifactInspect
 import { parseEvidence } from "../../src/domain/evidence.js";
 import { buildErofsImage } from "../fixtures/erofsImage.js";
 import { buildExt4Image } from "../fixtures/ext4Image.js";
+import { buildFatImage } from "../fixtures/fatImage.js";
 import { buildGodotPck } from "../fixtures/godotPck.js";
 import { buildJimage } from "../fixtures/jimage.js";
 import { buildWxapkg } from "../fixtures/wxapkg.js";
@@ -240,6 +241,21 @@ const readers: readonly ReaderCase[] = [
     lower: { erofs: { directory_bytes: 1 } },
     raised: { erofs: { directory_bytes: 4096 } },
     parameter: "artifact_limits.erofs.directory_bytes",
+    value: 1,
+  },
+  {
+    format: "fat",
+    expansionBytes: 25,
+    create: () =>
+      buildFatImage([
+        { path: "FIRST.BIN", data: Buffer.alloc(5) },
+        { path: "SECOND.BIN", data: Buffer.alloc(7) },
+        { path: "DIR", directory: true },
+        { path: "DIR/LAST.BIN", data: Buffer.alloc(13) },
+      ]).bytes,
+    lower: { fat: { directory_bytes: 1 } },
+    raised: { fat: { directory_bytes: 65_536 } },
+    parameter: "artifact_limits.fat.directory_bytes",
     value: 1,
   },
   {
