@@ -64,7 +64,9 @@ Set these per call with `artifact_limits.erofs`. The fields and defaults are the
 same as [for ext4 images](ext4-images.md#limits). `mapping_bytes` counts the chunk
 and compression indexes, including the index of data that several files share.
 
-The decoded size of each file counts toward `artifact_limits.expanded_bytes`. See
+The decoded size of each file counts toward `artifact_limits.expanded_bytes`.
+Stored bytes beyond a file's own size, and shared blocks that must be decoded
+again, count too. See
 [limits and recovery](../../reference/limits-and-recovery.md).
 
 ## Verification

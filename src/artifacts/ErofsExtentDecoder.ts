@@ -1,4 +1,5 @@
-import { inflateRaw } from "node:zlib";
+import type { Transform } from "node:stream";
+import { createInflateRaw, createZstdDecompress, inflateRaw } from "node:zlib";
 import { promisify } from "node:util";
 
 import { decodeLz4Block } from "../compression/Lz4Block.js";
@@ -50,17 +51,51 @@ export const decodeErofsExtent = async (
     return decodeLz4Block(input, length, length, signal, {
       prefix: partial || !zeroPadded,
     });
+  if (partial)
+    return decodedStart(
+      algorithm === "deflate" ? createInflateRaw() : createZstdDecompress(),
+      input,
+      extent,
+    );
   const output =
     algorithm === "deflate"
       ? await inflated(input, offset)
       : unzstandard(input, offset);
-  if (output.length < length || (output.length > length && !partial))
-    throw erofsMalformed(
-      `the compressed data at byte ${String(offset)} decodes to ${String(output.length)} bytes instead of ${String(length)}`,
-      offset,
-      algorithm,
-    );
-  return output.subarray(0, length);
+  if (output.length !== length) throw wrongLength(extent, output.length);
+  return output;
+};
+
+const wrongLength = (
+  { algorithm, length, offset }: ErofsCompressedExtent,
+  decoded: number,
+): ParseFailureError<"malformed"> =>
+  erofsMalformed(
+    `the compressed data at byte ${String(offset)} decodes to ${String(decoded)} bytes instead of ${String(length)}`,
+    offset,
+    algorithm,
+  );
+
+const decodedStart = async (
+  decoder: Transform,
+  input: Buffer,
+  extent: ErofsCompressedExtent,
+): Promise<Buffer> => {
+  const { algorithm, length, offset } = extent;
+  const parts: Buffer[] = [];
+  let decoded = 0;
+  decoder.end(input);
+  try {
+    for await (const chunk of decoder as AsyncIterable<Buffer>) {
+      parts.push(chunk);
+      decoded += chunk.length;
+      if (decoded >= length) return Buffer.concat(parts).subarray(0, length);
+    }
+  } catch (cause: unknown) {
+    const code = reportedSystemCode(cause);
+    if (code === undefined) throw cause;
+    throw undecodable(algorithm, offset, code);
+  }
+  throw wrongLength(extent, decoded);
 };
 
 const withoutPadding = (

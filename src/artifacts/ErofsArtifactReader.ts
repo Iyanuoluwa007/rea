@@ -22,6 +22,7 @@ import type {
   ErofsEntryMetadata,
   ErofsMetadata,
 } from "../domain/formatMetadata/firmwareMetadata.js";
+import { ParseFailureError } from "../domain/parseFailure.js";
 import type { StableRegularFileDescriptor } from "../filesystem/RegularFile.js";
 import { artifactSegmentChunks } from "./ArtifactSegmentStream.js";
 import {
@@ -47,6 +48,39 @@ interface DecodedPackedExtent {
 interface PackedExtentCache {
   latest: DecodedPackedExtent | undefined;
 }
+
+interface PackedPlan {
+  readonly starts: number[];
+  readonly costs: number[];
+  readonly read: Set<number>;
+  latest: number;
+}
+
+const repeatedPackedBytes = (
+  plan: PackedPlan,
+  { offset, length }: { readonly offset: number; readonly length: number },
+): number => {
+  const { starts, costs, read } = plan;
+  let low = 0;
+  let high = starts.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (starts[middle]! <= offset) low = middle + 1;
+    else high = middle;
+  }
+  let repeated = 0;
+  for (
+    let index = Math.max(0, low - 1);
+    index < starts.length && starts[index]! < offset + length;
+    index += 1
+  ) {
+    if (index === plan.latest || costs[index] === 0) continue;
+    if (read.has(index)) repeated += costs[index]!;
+    read.add(index);
+    plan.latest = index;
+  }
+  return repeated;
+};
 
 export class ErofsArtifactReader extends FilesystemImageArtifactReader<
   ErofsInode,
@@ -124,7 +158,7 @@ export class ErofsArtifactReader extends FilesystemImageArtifactReader<
 
 class ErofsImageVolume implements FilesystemImageVolume<ErofsInode> {
   readonly #volume: ErofsVolume;
-  #packedIndexCharged = false;
+  #plan: PackedPlan | undefined;
 
   constructor(
     readonly superblock: ErofsSuperblock,
@@ -164,6 +198,7 @@ class ErofsImageVolume implements FilesystemImageVolume<ErofsInode> {
     let extents = 0;
     let holes = 0;
     let decoded = 0;
+    let unproductiveBytes = 0;
     for await (const extent of this.#volume.extents(file)) {
       extents += 1;
       if (extent.kind === "hole") holes += 1;
@@ -172,10 +207,11 @@ class ErofsImageVolume implements FilesystemImageVolume<ErofsInode> {
         this.#volume.assertPresent(offset, length, "file data");
         firstStored ??= { offset, length };
       } else if (extent.kind === "compressed") {
-        const { offset, storedBytes, algorithm } = extent;
+        const { offset, length, storedBytes, algorithm } = extent;
         this.#volume.assertPresent(offset, storedBytes, "compressed data");
         const refusal = erofsDecoderRefusal(algorithm, offset);
         if (refusal !== undefined) throw refusal;
+        unproductiveBytes += Math.max(0, storedBytes - length);
         decoded += 1;
       } else {
         const packed = await this.#packedInode(
@@ -183,12 +219,17 @@ class ErofsImageVolume implements FilesystemImageVolume<ErofsInode> {
           extent.offset,
           extent.length,
         );
-        if (!this.#packedIndexCharged) await this.#volume.chargeIndex(packed);
-        this.#packedIndexCharged = true;
+        this.#plan ??= await this.#packedPlan(packed);
+        unproductiveBytes += repeatedPackedBytes(this.#plan, extent);
         decoded += 1;
       }
     }
-    if (decoded > 0) return { layout: "compressed", firstStored: undefined };
+    if (decoded > 0)
+      return {
+        layout: "compressed",
+        firstStored: undefined,
+        unproductiveBytes,
+      };
     return {
       firstStored,
       layout:
@@ -272,6 +313,33 @@ class ErofsImageVolume implements FilesystemImageVolume<ErofsInode> {
         "h_fragmentoff",
       );
     return packed;
+  }
+
+  async #packedPlan(packed: ErofsInode): Promise<PackedPlan> {
+    await this.#volume.chargeIndex(packed);
+    const charged = new ErofsVolume(this.superblock, {
+      ...this.source,
+      chargeMapping: () => undefined,
+    });
+    const plan: PackedPlan = {
+      starts: [],
+      costs: [],
+      read: new Set(),
+      latest: -1,
+    };
+    try {
+      for await (const extent of charged.extents(packed)) {
+        plan.starts.push(extent.start);
+        plan.costs.push(
+          extent.kind === "compressed"
+            ? Math.max(extent.length, extent.storedBytes)
+            : 0,
+        );
+      }
+    } catch (cause: unknown) {
+      if (!(cause instanceof ParseFailureError)) throw cause;
+    }
+    return plan;
   }
 
   async *#packedChunks(

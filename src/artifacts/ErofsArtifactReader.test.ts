@@ -703,6 +703,89 @@ it.each([
   });
 });
 
+describe("a small part of a large compressed block", () => {
+  const large = Buffer.alloc(1_000_000, "0123456789abcdef");
+  const linked = (stored: Buffer, algorithm: 2 | 3, links: number) =>
+    buildErofsImage(
+      [
+        {
+          path: "part",
+          data: large.subarray(0, 100),
+          storage: {
+            kind: "compressed",
+            index: "full",
+            algorithm,
+            pieces: [{ partial: stored, length: 100 }],
+          },
+        },
+        ...Array.from({ length: links }, (_, index) => ({
+          path: `link${String(index)}`,
+          hardLinkTo: "part",
+        })),
+      ],
+      withAlgorithm(algorithm),
+    ).bytes;
+
+  it.each([
+    ["DEFLATE", 2, deflateRawSync(large)],
+    ["Zstandard", 3, zstdCompressSync(large)],
+  ] as const)(
+    "stops decoding %s once the part is complete",
+    async (_name, algorithm, stored) => {
+      const damaged = Buffer.concat([stored, Buffer.alloc(8, 0xff)]);
+      const { contents, coverage } = await listing(
+        linked(damaged, algorithm, 0),
+      );
+      expectImageContent(contents.get("part"), large.subarray(0, 100));
+      expect(coverage?.status).toBe("complete");
+    },
+  );
+
+  it("counts the stored bytes that every link reads again", async () => {
+    const bytes = linked(deflateRawSync(large), 2, 9);
+    await expect(listing(bytes, {}, 10 * BLOCK - 1)).rejects.toMatchObject({
+      readerLimit: { parameter: "artifact_limits.expanded_bytes" },
+    });
+    expect((await listing(bytes, {}, 10 * BLOCK)).entries.size).toBe(10);
+  });
+});
+
+it("counts packed blocks that must be decoded again", async () => {
+  const half = 5 * BLOCK;
+  const piece = { encoded: lz4Repeat(Buffer.from("ab"), half), length: half };
+  const part = (path: string, offset: number): ErofsFixtureNode => ({
+    path,
+    data: Buffer.from("abab"),
+    storage: { kind: "packed", offset },
+  });
+  const image = (offsets: readonly number[]) =>
+    buildErofsImage(
+      offsets.map((offset, index) => part(`part${String(index)}`, offset)),
+      {
+        incompatible: zeroPadding | EROFS_FEATURE.fragments,
+        packed: {
+          data: Buffer.alloc(2 * half, "ab"),
+          storage: {
+            kind: "compressed",
+            index: "full",
+            pieces: [piece, piece],
+          },
+        },
+      },
+    ).bytes;
+  const inOrder = await listing(image([0, 8, half, half + 8]), {}, 16);
+  expect([...inOrder.contents.values()].map(String)).toEqual(
+    Array(4).fill("abab"),
+  );
+  const alternating = image([0, half, 8, half + 8]);
+  await expect(
+    listing(alternating, {}, 16 + 2 * half - 1),
+  ).rejects.toMatchObject({
+    readerLimit: { parameter: "artifact_limits.expanded_bytes" },
+  });
+  expect((await listing(alternating, {}, 16 + 2 * half)).entries.size).toBe(4);
+});
+
 it("recognizes the superblock and not a file that only has its magic", () => {
   const { bytes } = buildErofsImage(tree);
   const recognized = (prefix: Buffer) =>

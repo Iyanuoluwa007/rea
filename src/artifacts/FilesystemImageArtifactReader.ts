@@ -43,6 +43,7 @@ export interface FilesystemFileContent {
   readonly firstStored:
     | { readonly offset: number; readonly length: number }
     | undefined;
+  readonly unproductiveBytes?: number;
 }
 
 export interface FilesystemImageVolume<Node extends FilesystemImageNode> {
@@ -475,11 +476,11 @@ class FilesystemImageTree<Node extends FilesystemImageNode> {
       });
       return;
     }
-    const { layout, firstStored } = content;
+    const { layout, firstStored, unproductiveBytes = 0 } = content;
     const contiguous = layout === "contiguous";
     if (!contiguous) this.target.assembled.set(adapterKey, inode);
     if (inode.encrypted) this.#contents.add(`${node.path}: encrypted`);
-    else this.expansion.add(inode.size);
+    else this.expansion.add(inode.size + unproductiveBytes);
     this.#push(node, {
       kind: "file",
       declaredSize: inode.size,
