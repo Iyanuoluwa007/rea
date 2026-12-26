@@ -33,6 +33,7 @@ import {
 import { artifactInspectionResultSchema } from "../../src/domain/artifactInspection.js";
 import { parseEvidence } from "../../src/domain/evidence.js";
 import { buildErofsImage } from "../fixtures/erofsImage.js";
+import { MKFS_CRAMFS_IMAGES } from "../fixtures/cramfsImage.js";
 import { buildExt4Image } from "../fixtures/ext4Image.js";
 import { buildGodotPck } from "../fixtures/godotPck.js";
 import { buildJimage } from "../fixtures/jimage.js";
@@ -240,6 +241,15 @@ const readers: readonly ReaderCase[] = [
     lower: { erofs: { directory_bytes: 1 } },
     raised: { erofs: { directory_bytes: 4096 } },
     parameter: "artifact_limits.erofs.directory_bytes",
+    value: 1,
+  },
+  {
+    format: "cramfs",
+    expansionBytes: 15_016,
+    create: () => MKFS_CRAMFS_IMAGES[0].bytes(),
+    lower: { cramfs: { directory_bytes: 1 } },
+    raised: { cramfs: { directory_bytes: 4096 } },
+    parameter: "artifact_limits.cramfs.directory_bytes",
     value: 1,
   },
   {

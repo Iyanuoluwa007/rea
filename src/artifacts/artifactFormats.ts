@@ -84,6 +84,7 @@ import { ANDROID_SUPER_INVENTORY_SCOPE } from "../domain/firmware/androidSuperIm
 import { SystemdJournalArtifactReader } from "./SystemdJournalArtifactReader.js";
 import { AndroidSparseImageArtifactReader } from "./AndroidSparseImageArtifactReader.js";
 import { UbiImageArtifactReader } from "./UbiImageArtifactReader.js";
+import { CramfsArtifactReader } from "./CramfsArtifactReader.js";
 import { Ext4ArtifactReader } from "./Ext4ArtifactReader.js";
 import { ErofsArtifactReader } from "./ErofsArtifactReader.js";
 import { RomfsArtifactReader } from "./RomfsArtifactReader.js";
@@ -733,6 +734,18 @@ const NON_ZIP_FORMATS = {
         path,
         sourceOf(options),
         options.readerLimits?.erofs,
+        options.readerLimits?.expanded_bytes,
+      ),
+  }),
+  cramfs: container("cramfs", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    readerLimitation:
+      "cramfs inventory lists the files, directories and symbolic links that the directory tree reaches. Nothing is mounted or executed.",
+    createReader: (path, options) =>
+      new CramfsArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.cramfs,
         options.readerLimits?.expanded_bytes,
       ),
   }),

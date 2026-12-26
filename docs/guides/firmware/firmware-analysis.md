@@ -709,13 +709,15 @@ DONT_CARE chunks written as zeros; stored checksums are not verified. The
 expanded child is classified again, so a sparse-wrapped boot image continues
 to the Android boot image reader. See [Android sparse images](android-sparse-image.md).
 
-## Inspect ext4 and EROFS images
+## Inspect ext4, EROFS and cramfs images
 
 `inspect-artifact` / `extract-artifact` list and extract the files in ext2,
 ext3 and ext4 images such as `system.img` and `vendor.img`, with owners,
 permissions and symbolic link targets. EROFS images are read the same way,
 including files compressed with LZ4, DEFLATE or Zstandard. Nothing is mounted. See
-[ext4 images](ext4-images.md) and [EROFS images](erofs-images.md).
+[ext4 images](ext4-images.md) and [EROFS images](erofs-images.md). The cramfs images
+of older routers, cameras and set-top boxes are read in either byte order. See
+[cramfs images](cramfs-images.md).
 
 ## Inspect UBI images
 

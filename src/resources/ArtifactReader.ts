@@ -271,6 +271,7 @@ export interface ArtifactReader {
     | "romfs"
     | "ext4"
     | "erofs"
+    | "cramfs"
     | "iso9660"
     | "uefi"
     | "pyinstaller"

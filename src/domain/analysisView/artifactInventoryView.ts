@@ -432,7 +432,8 @@ function* projectArtifactInventoryViewSteps(
     inventory.manifest.root_format === "windows-prefetch" ||
     inventory.manifest.root_format === "romfs" ||
     inventory.manifest.root_format === "ext4" ||
-    inventory.manifest.root_format === "erofs";
+    inventory.manifest.root_format === "erofs" ||
+    inventory.manifest.root_format === "cramfs";
   const counts = inventoryCounts(source);
   const limitations = uniqueSorted([
     ...parent.limitations,
