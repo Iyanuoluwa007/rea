@@ -176,6 +176,7 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 - [Godot PCK archives](godot-pck.md)
 - [Java Card CAP files](guides/artifacts/java-card-cap.md)
 - [Ren'Py archives](guides/artifacts/renpy-archives.md)
+- [Windows cabinets](guides/artifacts/windows-cabinets.md)
 - [UnityFS AssetBundle archives](unityfs.md)
 - [iNES containers](ines-containers.md)
 - [Game Boy ROMs](guides/firmware/game-boy-roms.md)

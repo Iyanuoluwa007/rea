@@ -149,6 +149,10 @@ import {
 } from "./luaBytecode.js";
 import { javaCardCapMetadataSchema } from "./formatMetadata/javaCardCapMetadata.js";
 import {
+  cabinetEntryMetadataSchema,
+  cabinetMetadataSchema,
+} from "./formatMetadata/cabinetMetadata.js";
+import {
   renpyArchiveEntryMetadataSchema,
   renpyArchiveMetadataSchema,
 } from "./formatMetadata/renpyArchiveMetadata.js";
@@ -272,6 +276,8 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   vulkanPipelineCacheMetadataSchema,
   mediaAssetRegionMetadataSchema,
   javaCardCapMetadataSchema,
+  cabinetMetadataSchema,
+  cabinetEntryMetadataSchema,
   renpyArchiveEntryMetadataSchema,
   renpyArchiveMetadataSchema,
   anvilRegionMetadataSchema,
@@ -542,6 +548,10 @@ const declarationsByKind: {
     "role and index restate the region's path; its stored bytes are compared by content.",
   "java-card-cap":
     "Its identities and component list come from ZIP directory and member bytes, which content comparison covers.",
+  cabinet:
+    "Its header facts come from the cabinet's own bytes, which content comparison covers.",
+  "cabinet-entry":
+    "index and folder position are layout, the stored name restates the entry's path, compression describes storage, and the time and attributes come from the cabinet's file table; member bytes are compared by content when they can be read.",
   "renpy-archive":
     "Its header and index facts come from the archive's own bytes, which content comparison covers.",
   "renpy-archive-entry":

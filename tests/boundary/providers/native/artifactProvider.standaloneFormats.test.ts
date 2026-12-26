@@ -9,6 +9,7 @@ import { expect, it } from "vitest";
 import type { JsonValue } from "../../../../src/domain/jsonValue.js";
 
 import { amigaLoadFile } from "../../../../src/domain/amigaHunk.fixture.js";
+import { MAKECAB_MSZIP } from "../../../../src/domain/cabinet.fixture.js";
 import { PYTHON_RENPY_ARCHIVES } from "../../../../src/domain/renpyArchive.fixture.js";
 import { anvilRegionFixture } from "../../../../src/domain/anvilRegion.fixture.js";
 import { im4p } from "../../../../src/domain/apple/image4.fixture.js";
@@ -296,6 +297,7 @@ it.each([
     () => anvilRegionFixture([{ x: 0, z: 0, sector: 2 }]),
   ],
   ["mega-drive-rom", "game.bin", () => megaDriveRom()],
+  ["cabinet", "data.cab", () => MAKECAB_MSZIP],
   ["renpy-archive", "archive.rpa", () => PYTHON_RENPY_ARCHIVES[0]!.bytes],
 ] as const)(
   "inventories %s without a follow-up probe",

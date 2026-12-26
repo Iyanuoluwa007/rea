@@ -123,6 +123,12 @@
       "reason": "Bounds aggregate UTF-8 bytes of expanded FNT member paths (16 MiB) before allocation so 61,440 files under deep prefixes cannot expand an 8 MiB FNT into gigabytes of retained path strings."
     }
   },
+  "src/artifacts/CabinetArtifactReader.ts": {
+    "\"The cabinet data block count allowance\"": {
+      "class": "representation",
+      "reason": "Bounds the CFDATA headers read while measuring folders (1,048,576) so many declared empty blocks cannot make the reader scan without end."
+    }
+  },
   "src/artifacts/RenpyArchiveArtifactReader.ts": {
     "\"The Ren'Py archive index byte allowance\"": {
       "class": "representation",

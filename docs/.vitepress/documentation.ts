@@ -526,6 +526,11 @@ export const documentationSections = [
         "guides/artifacts/",
       ),
       guideAtRoute("Ren'Py archives", "/renpy-archives", "guides/artifacts/"),
+      guideAtRoute(
+        "Windows cabinets",
+        "/windows-cabinets",
+        "guides/artifacts/",
+      ),
       guideAtRoute("UnityFS AssetBundle archives", "/unityfs"),
       guideAtRoute("iNES containers", "/ines-containers"),
       guideAtRoute("Game Boy ROMs", "/game-boy-roms", "guides/firmware/"),

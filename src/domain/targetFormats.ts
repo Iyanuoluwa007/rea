@@ -21,6 +21,7 @@ export const BINARY_TARGET_FORMAT_KINDS = {
   "game-boy-rom": "archive",
   "gba-rom": "archive",
   nds: "archive",
+  cabinet: "archive",
   "renpy-archive": "archive",
   "anvil-region": "archive",
   "lua-bytecode": "archive",
