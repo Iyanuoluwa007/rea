@@ -22,6 +22,8 @@
 
 - Keep Flutter libraries whose APK records `.` as the ABI visible to `identify_flutter_build` and selectable in `inspect_dart_aot`. Apply the library path limit to the recorded member name.
 
+- Count each jimage entry toward `artifact_limits.expanded_bytes` with its stored or decompressed size, whichever is larger. A small crafted image whose entries share one compressed range could make REA decode that range thousands of times.
+
 - Report Anvil sector allocations that extend past the end of the file while retaining intact chunk payloads. [#24667](https://github.com/morluto/rea/pull/24667). Thanks @XiaoBinGan.
 - Report unknown bFLT coverage for unrecognized revisions or flags used by the format. Preserve coverage when a revision 2 loader ignores stored flags.
 

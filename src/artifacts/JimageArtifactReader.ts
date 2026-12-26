@@ -186,7 +186,8 @@ export class JimageArtifactReader implements ArtifactReader {
       signal,
     });
     const expansion = new StoredArtifactExpansion();
-    for (const { size } of index.resources) expansion.add(size);
+    for (const { size, storedSize } of index.resources)
+      expansion.add(Math.max(size, storedSize));
     expansion.admit(initial.size, this.expandedBytes);
     const limitations = await this.#coverageOf(
       handle,

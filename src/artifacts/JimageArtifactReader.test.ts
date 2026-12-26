@@ -21,12 +21,14 @@ const withReader = async <T>(
   bytes: Buffer,
   use: (reader: JimageArtifactReader) => Promise<T>,
   limits = DEFAULT_JIMAGE_READER_LIMITS,
+  expandedBytes?: number,
 ): Promise<T> => {
   const reader = closedAfterTest(
     new JimageArtifactReader(
       await createTestTempFile("rea-jimage-", "modules", bytes),
       undefined,
       limits,
+      expandedBytes,
     ),
   );
   return await use(reader);
@@ -336,3 +338,45 @@ boundedArchiveStreamCases(
   buildJimage,
   (path, admitted) => new JimageArtifactReader(path, admitted),
 );
+
+it("charges stored bytes that resources share but that decode to nothing", async () => {
+  const blocks = 500;
+  const stream = Buffer.concat([
+    Buffer.from([0x78, 0x9c]),
+    Buffer.alloc(blocks * 5, Buffer.from([0, 0, 0, 0xff, 0xff])),
+    Buffer.from([1, 0, 0, 0xff, 0xff, 0, 0, 0, 1]),
+  ]);
+  const header = Buffer.alloc(29);
+  header.writeUInt32LE(0xcafefafa, 0);
+  header.writeBigUInt64LE(BigInt(stream.length), 4);
+  header.writeUInt32LE(1, 20);
+  header[28] = 1;
+  const stored = Buffer.concat([header, stream]);
+  const shared = 50;
+  const image = buildJimage([
+    { module: "zip", path: "stored.bin", data: stored },
+    ...Array.from({ length: shared }, (_, index) => ({
+      module: "m",
+      path: `empty${String(index)}.bin`,
+      data: "",
+      attributes: { 5: 0, 6: stored.length },
+    })),
+  ]);
+  const readAll = (expandedBytes: number) =>
+    withReader(
+      image,
+      async (reader) => {
+        const entries = await collectEntries(reader);
+        for (const entry of entries) await text(await reader.open(entry));
+        return entries.length;
+      },
+      DEFAULT_JIMAGE_READER_LIMITS,
+      expandedBytes,
+    );
+  const required = stored.length * (shared + 1);
+  await expect(readAll(required)).resolves.toBe(shared + 1);
+  await expect(readAll(required - 1)).rejects.toMatchObject({
+    reason: "limit",
+    readerLimit: { parameter: "artifact_limits.expanded_bytes" },
+  });
+});

@@ -67,8 +67,9 @@ reported with its size and first offset.
 
 `artifact_limits.jimage.index_bytes` (default 64 MiB) bounds the header and tables.
 `artifact_limits.jimage.directory_bytes` (default 256 MiB) bounds what REA keeps of
-them in memory. A full JDK has an index of about 1.5 MB. Decompressed bytes count
-toward `artifact_limits.expanded_bytes`. See
+them in memory. A full JDK has an index of about 1.5 MB. Each entry counts toward
+`artifact_limits.expanded_bytes` with its stored or decompressed size, whichever is
+larger, even when entries share the same stored bytes. See
 [artifact reader admission](../../reference/limits-and-recovery.md#artifact-reader-admission).
 
 ## Verification
