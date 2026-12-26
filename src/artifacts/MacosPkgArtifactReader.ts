@@ -699,11 +699,13 @@ export class MacosPkgArtifactReader implements ArtifactReader {
       }
     }
     let chargedXarBytes = 0;
+    let rereadBytes = 0;
     const repeated = repeatedHeapBytes(this.#entries.values());
     for (const entry of this.#entries.values()) {
       const repeatedBytes = repeated.get(entry.adapterKey) ?? 0;
       const charge = xarExpansionCharge(entry) + repeatedBytes;
-      const remaining = this.#expansionBudgetBytes - chargedXarBytes;
+      const remaining =
+        this.#expansionBudgetBytes - chargedXarBytes - rereadBytes;
       if (charge > remaining) {
         const work =
           repeatedBytes === 0
@@ -714,7 +716,8 @@ export class MacosPkgArtifactReader implements ArtifactReader {
         metadata.refusals.push({ code: "oversize", message, path: entry.path });
         continue;
       }
-      chargedXarBytes += charge;
+      chargedXarBytes += charge - repeatedBytes;
+      rereadBytes += repeatedBytes;
     }
     const heap = await xarHeapCoverage({
       handle,
