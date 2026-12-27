@@ -416,6 +416,7 @@ export const documentationSections = [
         "/android-sparse-image",
         "guides/firmware/",
       ),
+      guideAtRoute("qcow2 disk images", "/qcow2-images", "guides/firmware/"),
       guideAtRoute("UBI images", "/ubi-images", "guides/firmware/"),
       guideAtRoute("Linux romfs images", "/romfs-images", "guides/firmware/"),
       guideAtRoute("ext4 images", "/ext4-images", "guides/firmware/"),

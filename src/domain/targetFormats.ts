@@ -22,6 +22,7 @@ export const BINARY_TARGET_FORMAT_KINDS = {
   "gba-rom": "archive",
   nds: "archive",
   "renpy-archive": "archive",
+  qcow2: "archive",
   "anvil-region": "archive",
   "lua-bytecode": "archive",
   "mega-drive-rom": "archive",

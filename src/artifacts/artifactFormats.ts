@@ -60,6 +60,7 @@ import { N64RomArtifactReader } from "./N64RomArtifactReader.js";
 import { PsxExeArtifactReader } from "./PsxExeArtifactReader.js";
 import { LuaBytecodeArtifactReader } from "./LuaBytecodeArtifactReader.js";
 import { RenpyArchiveArtifactReader } from "./RenpyArchiveArtifactReader.js";
+import { Qcow2ArtifactReader } from "./Qcow2ArtifactReader.js";
 import { AnvilRegionArtifactReader } from "./AnvilRegionArtifactReader.js";
 import { NdsRomArtifactReader } from "./NdsRomArtifactReader.js";
 import { Iso9660ArtifactReader } from "./Iso9660ArtifactReader.js";
@@ -691,6 +692,17 @@ const NON_ZIP_FORMATS = {
         path,
         sourceOf(options),
         options.readerLimits?.android_sparse_image,
+        options.readerLimits?.expanded_bytes,
+      ),
+  }),
+  qcow2: container("qcow2", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    readerLimitation:
+      "qcow2 inventory reads the header, snapshot table and cluster tables and serves the current disk as one raw image. Encrypted images and images that need a backing or data file are listed without disk bytes. Nothing is mounted.",
+    createReader: (path, options) =>
+      new Qcow2ArtifactReader(
+        path,
+        sourceOf(options),
         options.readerLimits?.expanded_bytes,
       ),
   }),

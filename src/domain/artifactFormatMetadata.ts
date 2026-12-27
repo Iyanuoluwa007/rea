@@ -149,6 +149,7 @@ import {
   luaBytecodeEntryMetadataSchema,
   luaBytecodeMetadataSchema,
 } from "./luaBytecode.js";
+import { qcow2MetadataSchema } from "./formatMetadata/qcow2Metadata.js";
 import { javaCardCapMetadataSchema } from "./formatMetadata/javaCardCapMetadata.js";
 import {
   renpyArchiveEntryMetadataSchema,
@@ -278,6 +279,7 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   javaCardCapMetadataSchema,
   renpyArchiveEntryMetadataSchema,
   renpyArchiveMetadataSchema,
+  qcow2MetadataSchema,
   anvilRegionMetadataSchema,
   anvilChunkMetadataSchema,
   ndsMetadataSchema,
@@ -553,6 +555,8 @@ const declarationsByKind: {
     "Its header and index facts come from the archive's own bytes, which content comparison covers.",
   "renpy-archive-entry":
     "index and segment count are layout, and the stored name restates the entry's path; member bytes are compared by content when they can be read.",
+  qcow2:
+    "Its header, snapshot and cluster facts come from the image's own bytes, which content comparison covers.",
   "anvil-region":
     "Its table facts come from the region file's own bytes, which content comparison covers.",
   "anvil-chunk":
