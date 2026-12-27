@@ -3,11 +3,12 @@ import type {
   Qcow2Metadata,
   Qcow2Snapshot,
 } from "./formatMetadata/qcow2Metadata.js";
+import { malformedInput, unsupportedInput } from "./parseFailure.js";
 import {
-  malformedInput,
-  truncatedInput,
-  unsupportedInput,
-} from "./parseFailure.js";
+  requireDiskRange,
+  safeDiskNumber,
+  type VirtualDiskSource,
+} from "./virtualDisk.js";
 
 export const QCOW2_FORMAT = "qcow2";
 const MAGIC = 0x514649fb;
@@ -37,10 +38,6 @@ const COMPRESSION: ReadonlyMap<number, Qcow2Metadata["compression"]> = new Map([
   [1, "zstd"],
 ]);
 
-export interface Qcow2Source {
-  readonly read: (offset: number, length: number) => Promise<Buffer>;
-}
-
 export interface Qcow2Geometry {
   readonly version: 2 | 3;
   readonly clusterBits: number;
@@ -62,34 +59,15 @@ export const qcow2Reader = (bytes: Buffer): BinaryReader =>
 export const hasQcow2Magic = (prefix: Buffer): boolean =>
   prefix.length >= 4 && qcow2Reader(prefix).u32(0) === MAGIC;
 
-export const requireQcow2Range = (
+const requireQcow2Range = (
   fileSize: number,
   offset: number,
   length: number,
   field: string,
-): void => {
-  if (offset + length <= fileSize) return;
-  throw truncatedInput(
-    QCOW2_FORMAT,
-    `qcow2 ${field} needs ${String(length)} bytes at offset ${String(offset)}, but the file has ${String(fileSize)}`,
-    {
-      offset,
-      field,
-      extent: {
-        availableBytes: Math.max(0, fileSize - offset),
-        requiredBytes: length,
-      },
-    },
-  );
-};
+): void => requireDiskRange(QCOW2_FORMAT, fileSize, offset, length, field);
 
-const safeNumber = (value: bigint, field: string, offset: number): number => {
-  if (value <= BigInt(Number.MAX_SAFE_INTEGER)) return Number(value);
-  throw malformedInput(QCOW2_FORMAT, `qcow2 ${field} is too large`, {
-    offset,
-    field,
-  });
-};
+const safeNumber = (value: bigint, field: string, offset: number): number =>
+  safeDiskNumber(QCOW2_FORMAT, value, field, offset);
 
 const readExtensions = (
   header: Buffer,
@@ -112,7 +90,7 @@ const readSnapshots = async (
   start: number,
   count: number,
   fileSize: number,
-  { read }: Qcow2Source,
+  { read }: VirtualDiskSource,
 ): Promise<readonly Qcow2Snapshot[]> => {
   const snapshots: Qcow2Snapshot[] = [];
   let at = start;
@@ -158,7 +136,7 @@ const unavailableReason = (
 
 export const parseQcow2Header = async (
   fileSize: number,
-  source: Qcow2Source,
+  source: VirtualDiskSource,
 ): Promise<Qcow2Header> => {
   requireQcow2Range(fileSize, 0, V2_HEADER_BYTES, "header");
   const start = qcow2Reader(await source.read(0, V2_HEADER_BYTES));
@@ -267,8 +245,6 @@ export const parseQcow2Header = async (
     limitations.push(
       "The image is marked corrupt by the program that wrote it.",
     );
-  if (unavailable !== undefined)
-    limitations.push(`The disk contents are not read: ${unavailable}.`);
   if (snapshotCount > 0)
     limitations.push(
       `${String(snapshotCount)} internal snapshot(s) are not extracted; only the current disk is.`,

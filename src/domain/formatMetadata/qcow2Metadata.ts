@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { offset, uint32 } from "./primitives.js";
+import { virtualDiskBlocksSchema } from "./virtualDiskBlocks.js";
 
 const qcow2SnapshotSchema = z.strictObject({
   id: z.string(),
@@ -30,15 +31,6 @@ export const qcow2MetadataSchema = z.strictObject({
     .nullable(),
   snapshot_count: uint32,
   snapshots: z.array(qcow2SnapshotSchema),
-  clusters: z
-    .strictObject({
-      total: offset,
-      stored: offset,
-      compressed: offset,
-      zero: offset,
-      unallocated: offset,
-    })
-    .nullable(),
+  clusters: virtualDiskBlocksSchema.nullable(),
 });
 export type Qcow2Metadata = z.infer<typeof qcow2MetadataSchema>;
-export type Qcow2ClusterCounts = NonNullable<Qcow2Metadata["clusters"]>;
