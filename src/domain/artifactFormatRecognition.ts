@@ -22,6 +22,7 @@ import {
 import { hasImage4Prefix, image4TruncatedMagicPrefix } from "./apple/image4.js";
 import { hasApplePefMagic, hasTruncatedApplePefMagic } from "./apple/pef.js";
 import {
+  DFUSE_SUFFIX_BYTES,
   hasDfuSePrefix,
   isDfuSeFile,
   isTruncatedDfuSe,
@@ -58,6 +59,7 @@ import { recognizeAndroidSparseImage } from "./firmware/androidSparseImage.js";
 import { recognizeUbiImage } from "./firmware/ubiImage.js";
 import { hasRenpyArchiveHeader } from "./renpyArchive.js";
 import { hasAnvilRegionHeader } from "./anvilRegion.js";
+import { recognizeVhd, VHD_FOOTER_BYTES } from "./vhd.js";
 import { hasExt4Superblock } from "./firmware/ext4Image.js";
 import { hasErofsSuperblock } from "./firmware/erofsImage.js";
 import { hasRomfsMagic } from "./firmware/romfs.js";
@@ -151,6 +153,8 @@ export const isStandaloneArtifactFormat = (
   format: string,
 ): format is StandaloneArtifactFormat =>
   (STANDALONE_ARTIFACT_FORMATS as readonly string[]).includes(format);
+
+export const ARTIFACT_RECOGNITION_SUFFIX_BYTES = VHD_FOOTER_BYTES;
 
 export interface ArtifactRecognitionInput {
   readonly prefix: Buffer;
@@ -425,7 +429,7 @@ export const ARTIFACT_FORMAT_RECOGNIZERS = [
       return { state: "recognized", format: "dfuse" };
     if (!hasDfuSePrefix(prefix)) return undefined;
     if (suffix === undefined) return { state: "needs-input", format: "dfuse" };
-    return isDfuSeFile(prefix, suffix, fileSize)
+    return isDfuSeFile(prefix, suffix.subarray(-DFUSE_SUFFIX_BYTES), fileSize)
       ? { state: "recognized", format: "dfuse" }
       : undefined;
   },
@@ -596,6 +600,14 @@ export const ARTIFACT_FORMAT_RECOGNIZERS = [
     !claimsExecutableHeader(prefix, fileSize)
       ? { state: "recognized", format: "anvil-region" }
       : undefined,
+  ({ prefix, suffix, fileSize }) => {
+    const claim = recognizeVhd(prefix, suffix, fileSize);
+    if (claim === undefined) return undefined;
+    return {
+      state: claim === "vhd" ? "recognized" : "needs-input",
+      format: "vhd",
+    };
+  },
   recognizeArtifactDocument,
 ] as const satisfies readonly ArtifactFormatRecognizer<ArtifactFormatId>[];
 

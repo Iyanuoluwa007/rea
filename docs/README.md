@@ -133,6 +133,7 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 - [Android OTA update payloads](guides/firmware/android-ota-payload.md)
 - [Android Verified Boot vbmeta images](guides/firmware/android-vbmeta.md)
 - [Android sparse images](guides/firmware/android-sparse-image.md)
+- [VHD disk images](guides/firmware/vhd-images.md)
 - [UBI images](guides/firmware/ubi-images.md)
 - [Linux romfs images](guides/firmware/romfs-images.md)
 - [ext4 images](guides/firmware/ext4-images.md)

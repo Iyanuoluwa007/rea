@@ -105,6 +105,7 @@ import {
 } from "../domain/artifactDocument.js";
 import { KubernetesAuditEventProbe } from "../domain/linux/kubernetesAuditEventProbe.js";
 import {
+  ARTIFACT_RECOGNITION_SUFFIX_BYTES,
   isTruncatedQualcommMbnSelection,
   recognizeArtifactFormat,
 } from "../domain/artifactFormatRecognition.js";
@@ -117,7 +118,6 @@ import {
   ISO9660_DESCRIPTOR_OFFSET,
   ISO9660_SIGNATURE_BYTES,
 } from "../domain/iso9660/iso9660Structures.js";
-import { DFUSE_SUFFIX_BYTES } from "../domain/firmware/dfuse.js";
 import {
   locateEspFlashLayout,
   type EspFlashSelection,
@@ -1249,15 +1249,10 @@ const detectArtifactFormat = async (
       throw new BinaryTargetError(path, recognition.reason, {
         constraint: "file_format_rejected",
       });
-    if (recognition.format === "dfuse")
-      suffix =
-        initial.size < DFUSE_SUFFIX_BYTES
-          ? new Uint8Array(0)
-          : await readCachedRange(
-              initial.size - DFUSE_SUFFIX_BYTES,
-              DFUSE_SUFFIX_BYTES,
-            );
-    else if (recognition.format === "iso9660")
+    if (recognition.format === "dfuse" || recognition.format === "vhd") {
+      const length = Math.min(initial.size, ARTIFACT_RECOGNITION_SUFFIX_BYTES);
+      suffix = await readCachedRange(initial.size - length, length);
+    } else if (recognition.format === "iso9660")
       iso9660Descriptor = await readHandleRange(
         handle,
         ISO9660_DESCRIPTOR_OFFSET,

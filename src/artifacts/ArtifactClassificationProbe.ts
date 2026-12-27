@@ -28,7 +28,7 @@ import {
   PE_RECORD_HEADER_BYTES,
 } from "../domain/binaryTarget.js";
 import { ANDROID_SUPER_RECOGNITION_BYTES } from "../domain/firmware/androidSuperImage.js";
-import { DFUSE_SUFFIX_BYTES } from "../domain/firmware/dfuse.js";
+import { ARTIFACT_RECOGNITION_SUFFIX_BYTES } from "../domain/artifactFormatRecognition.js";
 import {
   ISO9660_DESCRIPTOR_OFFSET,
   ISO9660_SIGNATURE_BYTES,
@@ -50,7 +50,7 @@ import {
 
 export const ARTIFACT_CLASSIFICATION_PREFIX_BYTES =
   ANDROID_SUPER_RECOGNITION_BYTES;
-const ARTIFACT_CLASSIFICATION_SUFFIX_BYTES = DFUSE_SUFFIX_BYTES;
+const ARTIFACT_CLASSIFICATION_SUFFIX_BYTES = ARTIFACT_RECOGNITION_SUFFIX_BYTES;
 
 export interface ArtifactClassificationEvidence {
   readonly prefix: Buffer;

@@ -11,6 +11,7 @@ import type { JsonValue } from "../../../../src/domain/jsonValue.js";
 import { amigaLoadFile } from "../../../../src/domain/amigaHunk.fixture.js";
 import { PYTHON_RENPY_ARCHIVES } from "../../../../src/domain/renpyArchive.fixture.js";
 import { anvilRegionFixture } from "../../../../src/domain/anvilRegion.fixture.js";
+import { fixedVhd } from "../../../../src/domain/vhd.fixture.js";
 import { im4p } from "../../../../src/domain/apple/image4.fixture.js";
 import { applePefContainer } from "../../../../src/domain/apple/pef.fixture.js";
 import { bfltFile } from "../../../../src/domain/bfltExecutable.fixture.js";
@@ -293,6 +294,7 @@ it.each([
         hunks: [{ type: "code", bytes: Buffer.from([0x4e, 0x75, 0x00, 0x00]) }],
       }),
   ],
+  ["vhd", "disk.vhd", () => fixedVhd(Buffer.alloc(4096, "55aa", "hex"))],
   [
     "anvil-region",
     "r.0.0.mca",

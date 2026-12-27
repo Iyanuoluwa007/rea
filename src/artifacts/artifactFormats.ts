@@ -60,6 +60,7 @@ import { N64RomArtifactReader } from "./N64RomArtifactReader.js";
 import { PsxExeArtifactReader } from "./PsxExeArtifactReader.js";
 import { LuaBytecodeArtifactReader } from "./LuaBytecodeArtifactReader.js";
 import { RenpyArchiveArtifactReader } from "./RenpyArchiveArtifactReader.js";
+import { VhdArtifactReader } from "./VhdArtifactReader.js";
 import { AnvilRegionArtifactReader } from "./AnvilRegionArtifactReader.js";
 import { NdsRomArtifactReader } from "./NdsRomArtifactReader.js";
 import { Iso9660ArtifactReader } from "./Iso9660ArtifactReader.js";
@@ -691,6 +692,17 @@ const NON_ZIP_FORMATS = {
         path,
         sourceOf(options),
         options.readerLimits?.android_sparse_image,
+        options.readerLimits?.expanded_bytes,
+      ),
+  }),
+  vhd: container("vhd", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    readerLimitation:
+      "VHD inventory reads the footer, dynamic header and block table and serves one raw disk image. A differencing VHD is listed without disk bytes because its parent is not read. Nothing is mounted.",
+    createReader: (path, options) =>
+      new VhdArtifactReader(
+        path,
+        sourceOf(options),
         options.readerLimits?.expanded_bytes,
       ),
   }),
