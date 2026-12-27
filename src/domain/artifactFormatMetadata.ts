@@ -149,6 +149,10 @@ import {
   luaBytecodeEntryMetadataSchema,
   luaBytecodeMetadataSchema,
 } from "./luaBytecode.js";
+import {
+  diskPartitionMetadataSchema,
+  partitionedDiskMetadataSchema,
+} from "./formatMetadata/partitionedDiskMetadata.js";
 import { javaCardCapMetadataSchema } from "./formatMetadata/javaCardCapMetadata.js";
 import {
   renpyArchiveEntryMetadataSchema,
@@ -278,6 +282,8 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   javaCardCapMetadataSchema,
   renpyArchiveEntryMetadataSchema,
   renpyArchiveMetadataSchema,
+  partitionedDiskMetadataSchema,
+  diskPartitionMetadataSchema,
   anvilRegionMetadataSchema,
   anvilChunkMetadataSchema,
   ndsMetadataSchema,
@@ -553,6 +559,10 @@ const declarationsByKind: {
     "Its header and index facts come from the archive's own bytes, which content comparison covers.",
   "renpy-archive-entry":
     "index and segment count are layout, and the stored name restates the entry's path; member bytes are compared by content when they can be read.",
+  "partitioned-disk":
+    "Its table facts come from the disk's own bytes, which content comparison covers.",
+  "disk-partition":
+    "number and sectors are layout, and the type, name, identifiers and flags come from the partition table; partition bytes are compared by content.",
   "anvil-region":
     "Its table facts come from the region file's own bytes, which content comparison covers.",
   "anvil-chunk":

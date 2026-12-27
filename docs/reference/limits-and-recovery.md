@@ -876,6 +876,12 @@ objects ("The Ren'Py archive index memory allowance") and 4,194,304 pickle steps
 ("The Ren'Py archive index step allowance"). This release has no runtime override for
 them. See [Ren'Py archives](../guides/artifacts/renpy-archives.md).
 
+Partitioned disk parsing enforces two representation allowances: a GPT entry
+array of at most 1 MiB ("The GPT entry array byte allowance") and 1,024 logical
+partition records ("The logical partition count allowance"). This release has no
+runtime override for them. See
+[Partitioned disk images](../guides/firmware/partitioned-disks.md).
+
 Linux romfs parsing enforces five representation allowances: 64 nested
 directory levels ("The romfs directory depth allowance"), 65,536 visited
 headers ("The romfs entry count allowance"), 1,024 bytes per volume or entry

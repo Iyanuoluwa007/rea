@@ -1285,6 +1285,7 @@ command. It explains supported inputs, recoverable fields, and coverage limits.
 - [Android OTA update payloads](https://github.com/morluto/rea/blob/main/docs/guides/firmware/android-ota-payload.md)
 - [Android Verified Boot vbmeta images](https://github.com/morluto/rea/blob/main/docs/guides/firmware/android-vbmeta.md)
 - [Android sparse images](https://github.com/morluto/rea/blob/main/docs/guides/firmware/android-sparse-image.md)
+- [Partitioned disk images](https://github.com/morluto/rea/blob/main/docs/guides/firmware/partitioned-disks.md)
 - [UBI images](https://github.com/morluto/rea/blob/main/docs/guides/firmware/ubi-images.md)
 - [Linux romfs images](https://github.com/morluto/rea/blob/main/docs/guides/firmware/romfs-images.md)
 - [ext4 images](https://github.com/morluto/rea/blob/main/docs/guides/firmware/ext4-images.md)

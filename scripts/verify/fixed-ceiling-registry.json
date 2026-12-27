@@ -123,6 +123,16 @@
       "reason": "Bounds aggregate UTF-8 bytes of expanded FNT member paths (16 MiB) before allocation so 61,440 files under deep prefixes cannot expand an 8 MiB FNT into gigabytes of retained path strings."
     }
   },
+  "src/artifacts/PartitionedDiskArtifactReader.ts": {
+    "\"The GPT entry array byte allowance\"": {
+      "class": "representation",
+      "reason": "Bounds the GPT entry array held in memory (1 MiB, 8,192 entries) before allocation; its count and size fields can declare far more."
+    },
+    "\"The logical partition count allowance\"": {
+      "class": "representation",
+      "reason": "Bounds the chain of logical partition records (1,024) so crafted links cannot make one disk image cost millions of reads."
+    }
+  },
   "src/artifacts/RenpyArchiveArtifactReader.ts": {
     "\"The Ren'Py archive index byte allowance\"": {
       "class": "representation",

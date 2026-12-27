@@ -60,6 +60,7 @@ import { N64RomArtifactReader } from "./N64RomArtifactReader.js";
 import { PsxExeArtifactReader } from "./PsxExeArtifactReader.js";
 import { LuaBytecodeArtifactReader } from "./LuaBytecodeArtifactReader.js";
 import { RenpyArchiveArtifactReader } from "./RenpyArchiveArtifactReader.js";
+import { PartitionedDiskArtifactReader } from "./PartitionedDiskArtifactReader.js";
 import { AnvilRegionArtifactReader } from "./AnvilRegionArtifactReader.js";
 import { NdsRomArtifactReader } from "./NdsRomArtifactReader.js";
 import { Iso9660ArtifactReader } from "./Iso9660ArtifactReader.js";
@@ -691,6 +692,17 @@ const NON_ZIP_FORMATS = {
         path,
         sourceOf(options),
         options.readerLimits?.android_sparse_image,
+        options.readerLimits?.expanded_bytes,
+      ),
+  }),
+  "partitioned-disk": container("partitioned-disk", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    readerLimitation:
+      "Partitioned disk inventory reads MBR, extended and GPT partition tables and serves each partition as stored bytes. Filesystems inside partitions are not read, and nothing is mounted.",
+    createReader: (path, options) =>
+      new PartitionedDiskArtifactReader(
+        path,
+        sourceOf(options),
         options.readerLimits?.expanded_bytes,
       ),
   }),

@@ -106,6 +106,7 @@ const TARGETS: TargetFixtures = {
   "gba-rom": { ...archive, format: "gba-rom" },
   nds: { ...archive, format: "nds" },
   "renpy-archive": { ...archive, format: "renpy-archive" },
+  "partitioned-disk": { ...archive, format: "partitioned-disk" },
   "anvil-region": { ...archive, format: "anvil-region" },
   "lua-bytecode": { ...archive, format: "lua-bytecode" },
   "mega-drive-rom": { ...archive, format: "mega-drive-rom" },

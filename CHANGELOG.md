@@ -629,6 +629,8 @@
 - Preserve Unicode line separators and tabs in CLI YAML keys and values, including file paths and filtered output. [#25563](https://github.com/morluto/rea/pull/25563). Thanks @ShuaixinHuang.
 - Preserve path strings and distinct keys such as `yes` and `on` when CLI YAML output is read by YAML 1.1 or 1.2 readers. [#25486](https://github.com/morluto/rea/pull/25486). Thanks @ShuaixinHuang.
 
+- Inventory and extract the partitions of raw disk images with an MBR or GPT partition table.
+
 - Inventory and extract the stored chunk payloads of Minecraft Anvil region files (`.mca`), with coordinates, timestamps and compression types. [#3702](https://github.com/morluto/rea/issues/3702).
 - Inventory and extract Ren'Py `.rpa` archives (versions 2.0 and 3.0) without executing their pickled index. [#3648](https://github.com/morluto/rea/issues/3648).
 

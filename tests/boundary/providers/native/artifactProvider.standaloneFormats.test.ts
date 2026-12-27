@@ -11,6 +11,10 @@ import type { JsonValue } from "../../../../src/domain/jsonValue.js";
 import { amigaLoadFile } from "../../../../src/domain/amigaHunk.fixture.js";
 import { PYTHON_RENPY_ARCHIVES } from "../../../../src/domain/renpyArchive.fixture.js";
 import { anvilRegionFixture } from "../../../../src/domain/anvilRegion.fixture.js";
+import {
+  gptDisk,
+  LINUX_TYPE,
+} from "../../../../src/domain/partitionedDisk.fixture.js";
 import { im4p } from "../../../../src/domain/apple/image4.fixture.js";
 import { applePefContainer } from "../../../../src/domain/apple/pef.fixture.js";
 import { bfltFile } from "../../../../src/domain/bfltExecutable.fixture.js";
@@ -292,6 +296,11 @@ it.each([
       amigaLoadFile({
         hunks: [{ type: "code", bytes: Buffer.from([0x4e, 0x75, 0x00, 0x00]) }],
       }),
+  ],
+  [
+    "partitioned-disk",
+    "disk.img",
+    () => gptDisk({ entries: [{ type: LINUX_TYPE, first: 40, last: 47 }] }),
   ],
   [
     "anvil-region",
